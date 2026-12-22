@@ -1,0 +1,133 @@
+<div class="min-h-screen bg-pearl text-on-surface flex flex-col">
+  <!-- Customer Portal Top Navigation Bar (No Portal Switcher Buttons) -->
+  <header class="bg-surface-card/95 backdrop-blur-md border-b border-outline-variant sticky top-0 z-30">
+    <div class="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 py-3.5 flex items-center justify-between gap-4">
+      <!-- Right/Start: Brand Logo -->
+      <a
+        routerLink="/customer/dashboard"
+        class="flex items-center gap-3 shrink-0 group focus:outline-none"
+      >
+        <div
+          class="w-10 h-10 rounded-full bg-sapphire text-white flex items-center justify-center font-mono text-mono-md font-bold relative shadow-sm transition-transform duration-state-change group-hover:scale-[1.03]"
+        >
+          <span>S+</span>
+          <span
+            class="w-2.5 h-2.5 rounded-full bg-coral absolute -top-0.5 -left-0.5 border-2 border-surface-card"
+          ></span>
+        </div>
+        <div class="leading-tight">
+          <span class="font-headline text-title-lg text-sapphire block">ShopyLink Plus</span>
+          <span class="font-label text-label-md text-coral">إصدار الياقوت والمرجان</span>
+        </div>
+      </a>
+
+      <!-- Center: Customer Navigation Links -->
+      <nav aria-label="التنقل الرئيسي" class="hidden xl:flex items-center gap-1">
+        @for (item of navItems; track item.route) {
+          <a
+            [routerLink]="item.route"
+            routerLinkActive="bg-sapphire text-white hover:bg-sapphire hover:text-white shadow-xs"
+            [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
+            class="px-3.5 py-2 rounded-full text-on-surface-variant hover:text-sapphire hover:bg-sapphire-container/70 font-label text-label-lg whitespace-nowrap transition-colors duration-state-change"
+          >
+            {{ item.label }}
+          </a>
+        }
+      </nav>
+
+      <!-- Left/End: Notifications + Authenticated Customer Pill + Logout -->
+      <div class="flex items-center gap-2.5 sm:gap-3 shrink-0">
+        <!-- Dynamic Notification Bell (badge shown ONLY when unreadNotificationsCount() > 0) -->
+        <button
+          type="button"
+          aria-label="الإشعارات"
+          class="relative w-10 h-10 rounded-full bg-pearl border border-outline-variant flex items-center justify-center text-sapphire hover:border-coral hover:text-coral transition-colors duration-state-change"
+        >
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+          @if (unreadNotificationsCount() > 0) {
+            <span
+              class="absolute -top-1 -left-1 min-w-[20px] h-5 px-1 rounded-full bg-coral text-white font-mono text-label-sm font-bold flex items-center justify-center tabular-nums border-2 border-surface-card"
+            >
+              {{ unreadNotificationsCount() }}
+            </span>
+          }
+        </button>
+
+        <!-- Authenticated Customer Profile Pill -->
+        <div
+          class="flex items-center gap-2.5 pr-1.5 pl-3 py-1 rounded-full bg-pearl border border-outline-variant"
+        >
+          <div
+            class="w-8 h-8 rounded-full bg-sapphire text-white flex items-center justify-center font-label text-label-md font-bold shrink-0 border border-coral/50"
+            aria-hidden="true"
+          >
+            {{ userInitials() }}
+          </div>
+          <div class="hidden sm:flex flex-col leading-tight">
+            <span class="font-label text-label-md text-sapphire truncate max-w-[140px]">
+              {{ user()?.fullName || 'عميل ShopyLink' }}
+            </span>
+            <span
+              class="font-mono text-label-sm text-on-surface-variant tabular-nums"
+              dir="ltr"
+            >
+              {{ accountNumber() }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Logout Button -->
+        <button
+          type="button"
+          (click)="onLogout()"
+          title="تسجيل الخروج"
+          aria-label="تسجيل الخروج"
+          class="w-10 h-10 rounded-full bg-pearl border border-outline-variant flex items-center justify-center text-on-surface-variant hover:text-coral hover:border-coral transition-colors duration-state-change"
+        >
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">logout</span>
+        </button>
+
+        <!-- Mobile/Tablet Menu Toggle -->
+        <button
+          type="button"
+          (click)="toggleMobileMenu()"
+          [attr.aria-expanded]="mobileMenuOpen()"
+          aria-label="فتح قائمة التنقل"
+          class="xl:hidden w-10 h-10 rounded-full bg-pearl border border-outline-variant flex items-center justify-center text-sapphire hover:border-sapphire transition-colors"
+        >
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">
+            {{ mobileMenuOpen() ? 'close' : 'menu' }}
+          </span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile/Tablet Collapsible Navigation -->
+    @if (mobileMenuOpen()) {
+      <nav
+        aria-label="قائمة التنقل للهاتف"
+        class="xl:hidden border-t border-outline-variant bg-surface-card px-4 py-3 flex flex-wrap gap-2"
+      >
+        @for (item of navItems; track item.route) {
+          <a
+            [routerLink]="item.route"
+            (click)="closeMobileMenu()"
+            routerLinkActive="bg-sapphire text-white hover:bg-sapphire hover:text-white"
+            [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-pearl border border-outline-variant text-sapphire font-label text-label-md transition-colors"
+          >
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">
+              {{ item.icon }}
+            </span>
+            <span>{{ item.label }}</span>
+          </a>
+        }
+      </nav>
+    }
+  </header>
+
+  <!-- Main Customer Portal Content -->
+  <main class="max-w-[1360px] w-full mx-auto px-4 sm:px-6 lg:px-10 py-6 sm:py-8 flex-1">
+    <router-outlet />
+  </main>
+</div>

@@ -1,0 +1,207 @@
+<div class="flex flex-col gap-gutter-lg max-w-4xl">
+  <!-- Header -->
+  <header class="flex flex-col gap-1">
+    <a
+      routerLink="/admin/merchants"
+      class="inline-flex items-center gap-1.5 font-label text-label-md text-coral hover:underline self-start mb-1"
+    >
+      <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
+      <span>العودة للشركات</span>
+    </a>
+    <h1 class="font-headline text-headline-lg text-sapphire">
+      {{ isEditMode() ? 'تعديل بيانات الشركة' : 'إضافة شركة متعاقدة جديدة' }}
+    </h1>
+    <p class="font-body text-body-md text-on-surface-variant">
+      {{
+        isEditMode()
+          ? 'قم بتحديث بيانات الشركة ونسبة عمولة المنصة والحساب البنكي للتسوية.'
+          : 'أضف بيانات الشركة وحساب الإدارة المالية (MerchantOwner) الرئيسي بصلاحية BranchId = null.'
+      }}
+    </p>
+  </header>
+
+  <form
+    [formGroup]="merchantForm"
+    (ngSubmit)="onSubmit()"
+    class="flex flex-col gap-gutter-lg"
+    novalidate
+  >
+    <!-- Section A: Company Details -->
+    <section class="slp-card p-6 sm:p-gutter-xl flex flex-col gap-gutter-md">
+      <div class="flex items-center gap-2 border-b border-outline-variant pb-gutter-sm">
+        <span class="material-symbols-outlined text-[22px] text-sapphire" aria-hidden="true"
+          >business</span
+        >
+        <h2 class="font-headline text-headline-md text-sapphire">أ. بيانات الشركة</h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+        <div class="flex flex-col gap-1">
+          <label for="mf-name" class="font-label text-label-md text-on-surface">اسم الشركة</label>
+          <input
+            id="mf-name"
+            type="text"
+            formControlName="name"
+            placeholder="مثال: مطاعم أبو شقرة"
+            class="rounded-sm border border-outline-variant bg-surface-card px-gutter-md py-2.5 font-body text-body-md focus:border-sapphire focus:outline-none focus:ring-2 focus:ring-sapphire/20"
+          />
+          <app-form-error
+            [control]="merchantForm.controls.name"
+            fieldLabel="اسم الشركة"
+            [submitted]="submitted()"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label for="mf-category" class="font-label text-label-md text-on-surface">التصنيف</label>
+          <select
+            id="mf-category"
+            formControlName="category"
+            class="rounded-sm border border-outline-variant bg-surface-card px-gutter-md py-2.5 font-body text-body-md focus:border-sapphire focus:outline-none focus:ring-2 focus:ring-sapphire/20"
+          >
+            <option value="Restaurants">مطاعم وكافيهات</option>
+            <option value="Shopping">تسوق وسوبر ماركت</option>
+            <option value="Entertainment">ترفيه وسينما</option>
+            <option value="Pharmacies">رعاية صحية وصيدليات</option>
+            <option value="Services">خدمات</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+        <div class="flex flex-col gap-1">
+          <label for="mf-commission" class="font-label text-label-md text-on-surface">
+            نسبة عمولة المنصة (%)
+          </label>
+          <input
+            id="mf-commission"
+            type="number"
+            min="0"
+            max="50"
+            step="0.5"
+            formControlName="commissionRate"
+            class="rounded-sm border border-outline-variant bg-surface-card px-gutter-md py-2.5 font-mono text-mono-md focus:border-sapphire focus:outline-none focus:ring-2 focus:ring-sapphire/20 tabular-nums"
+          />
+          <app-form-error
+            [control]="merchantForm.controls.commissionRate"
+            fieldLabel="نسبة عمولة المنصة"
+            [submitted]="submitted()"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label for="mf-iban" class="font-label text-label-md text-on-surface">
+            الحساب البنكي / IBAN
+          </label>
+          <input
+            id="mf-iban"
+            type="text"
+            dir="ltr"
+            formControlName="bankDetails"
+            placeholder="EG38 0019 0005 0000 1042 8812 01"
+            class="rounded-sm border border-outline-variant bg-surface-card px-gutter-md py-2.5 font-mono text-mono-sm text-right focus:border-sapphire focus:outline-none focus:ring-2 focus:ring-sapphire/20"
+          />
+          <app-form-error
+            [control]="merchantForm.controls.bankDetails"
+            fieldLabel="الحساب البنكي / IBAN"
+            [submitted]="submitted()"
+          />
+        </div>
+      </div>
+    </section>
+
+    <!-- Section B: MerchantOwner Account -->
+    @if (!isEditMode()) {
+      <section class="slp-card p-6 sm:p-gutter-xl flex flex-col gap-gutter-md">
+        <div class="flex items-center gap-2 border-b border-outline-variant pb-gutter-sm">
+          <span class="material-symbols-outlined text-[22px] text-coral" aria-hidden="true"
+            >manage_accounts</span
+          >
+          <h2 class="font-headline text-headline-md text-sapphire">
+            ب. بيانات حساب الإدارة المالية (MerchantOwner)
+          </h2>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+          <div class="flex flex-col gap-1 md:col-span-2">
+            <label for="mf-owner-name" class="font-label text-label-md text-on-surface">
+              الاسم الكامل للمسؤول المالي
+            </label>
+            <input
+              id="mf-owner-name"
+              type="text"
+              formControlName="ownerFullName"
+              placeholder="الاسم الثلاثي"
+              class="rounded-sm border border-outline-variant bg-surface-card px-gutter-md py-2.5 font-body text-body-md focus:border-sapphire focus:outline-none focus:ring-2 focus:ring-sapphire/20"
+            />
+            <app-form-error
+              [control]="merchantForm.controls.ownerFullName"
+              fieldLabel="الاسم الكامل للمسؤول المالي"
+              [submitted]="submitted()"
+            />
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <label for="mf-owner-email" class="font-label text-label-md text-on-surface">
+              البريد الإلكتروني (Login Email)
+            </label>
+            <input
+              id="mf-owner-email"
+              type="email"
+              dir="ltr"
+              formControlName="ownerEmail"
+              placeholder="finance@partner.eg"
+              class="rounded-sm border border-outline-variant bg-surface-card px-gutter-md py-2.5 font-mono text-mono-sm text-right focus:border-sapphire focus:outline-none focus:ring-2 focus:ring-sapphire/20"
+            />
+            <app-form-error
+              [control]="merchantForm.controls.ownerEmail"
+              fieldLabel="البريد الإلكتروني"
+              [submitted]="submitted()"
+            />
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <label for="mf-owner-pass" class="font-label text-label-md text-on-surface">
+              كلمة المرور المبدئية
+            </label>
+            <input
+              id="mf-owner-pass"
+              type="password"
+              formControlName="ownerInitialPassword"
+              placeholder="8 أحرف على الأقل"
+              class="rounded-sm border border-outline-variant bg-surface-card px-gutter-md py-2.5 font-mono text-mono-sm focus:border-sapphire focus:outline-none focus:ring-2 focus:ring-sapphire/20"
+            />
+            <app-form-error
+              [control]="merchantForm.controls.ownerInitialPassword"
+              fieldLabel="كلمة المرور المبدئية"
+              [submitted]="submitted()"
+            />
+          </div>
+        </div>
+      </section>
+    }
+
+    <!-- Actions -->
+    <div class="flex flex-wrap items-center justify-end gap-3">
+      <a
+        routerLink="/admin/merchants"
+        class="px-6 py-3 rounded-sm border border-outline-variant bg-surface-card text-on-surface-variant font-label text-label-lg hover:bg-surface-subtle transition-colors"
+      >
+        إلغاء
+      </a>
+      <button
+        type="submit"
+        [disabled]="isSaving()"
+        class="px-7 py-3 rounded-sm bg-coral text-white font-label text-label-lg hover:bg-coral-hover disabled:opacity-60 inline-flex items-center gap-2 transition-colors"
+      >
+        @if (isSaving()) {
+          <app-loading-spinner size="sm" tone="light" />
+          <span>جاري الحفظ...</span>
+        } @else {
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">save</span>
+          <span>{{ isEditMode() ? 'حفظ التعديلات' : 'حفظ وتفعيل الشركة' }}</span>
+        }
+      </button>
+    </div>
+  </form>
+</div>

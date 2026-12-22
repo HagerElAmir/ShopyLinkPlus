@@ -1,0 +1,271 @@
+<div class="flex flex-col gap-7 sm:gap-8">
+  @if (error(); as errorMsg) {
+    <div
+      class="flex items-center justify-between gap-3 p-4 rounded-card border border-error/25 bg-error-container text-on-error-container"
+      role="alert"
+    >
+      <div class="flex items-center gap-2.5">
+        <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">error</span>
+        <span class="font-body text-body-md">{{ errorMsg }}</span>
+      </div>
+      <button
+        type="button"
+        (click)="reloadDashboard()"
+        class="px-3 py-1.5 rounded-sm bg-surface-card border border-error/25 font-label text-label-md text-error hover:bg-error-container transition-colors"
+      >
+        إعادة المحاولة
+      </button>
+    </div>
+  }
+
+  <!-- Hero Wallet Card -->
+  @if (isLoading()) {
+    <section
+      class="slp-card p-6 sm:p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center animate-pulse"
+      aria-label="جاري تحميل ملخص المحفظة"
+    >
+      <div class="lg:col-span-7 flex flex-col gap-5">
+        <div class="flex items-center gap-3">
+          <div class="h-6 w-32 rounded-full bg-outline-variant/60"></div>
+          <div class="h-6 w-40 rounded-full bg-outline-variant/60"></div>
+        </div>
+        <div class="flex flex-col gap-2">
+          <div class="h-4 w-36 rounded bg-outline-variant/60"></div>
+          <div class="h-12 w-48 rounded bg-outline-variant/70"></div>
+          <div class="h-4 w-72 rounded bg-outline-variant/50"></div>
+        </div>
+        <div class="flex flex-wrap gap-3 pt-2">
+          <div class="h-11 w-36 rounded-full bg-outline-variant/70"></div>
+          <div class="h-11 w-36 rounded-full bg-outline-variant/60"></div>
+          <div class="h-11 w-32 rounded-full bg-outline-variant/50"></div>
+        </div>
+      </div>
+      <div class="lg:col-span-5">
+        <div class="h-44 rounded-card bg-sapphire/15"></div>
+      </div>
+    </section>
+  } @else {
+    <section
+      class="slp-card p-6 sm:p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center"
+    >
+      <!-- Balance & Primary Actions (7 cols) -->
+      <div class="lg:col-span-7 flex flex-col gap-6">
+        <div class="flex flex-wrap items-center gap-3">
+          <span
+            class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-coral-container text-on-coral-container font-label text-label-md"
+          >
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true"
+              >workspace_premium</span
+            >
+            <span>عضوية مدى الحياة</span>
+          </span>
+
+          <span
+            class="px-3.5 py-1 rounded-full bg-sapphire-container text-sapphire font-label text-label-md tabular-nums"
+          >
+            القيمة التقديرية:
+            <span dir="ltr">{{ estimatedEgpValue() | number: '1.2-2' }}</span>
+            جنيه
+          </span>
+        </div>
+
+        <div>
+          <span class="font-label text-label-lg text-on-surface-variant block mb-1">
+            رصيد محفظة المكافآت
+          </span>
+          <div class="flex items-baseline gap-2.5">
+            <span class="text-4xl sm:text-5xl font-extrabold text-sapphire tabular-nums">
+              {{ walletSummary().pointsBalance | number }}
+            </span>
+            <span class="text-xl sm:text-2xl font-bold text-coral">نقطة</span>
+          </div>
+          <p class="font-body text-body-md text-on-surface-variant mt-2">
+            ينمو رصيدك تلقائياً بمعدل
+            <strong
+              class="tabular-nums"
+              [class.text-on-mint-container]="walletSummary().dailyBonusRate > 0"
+              [class.text-sapphire]="walletSummary().dailyBonusRate === 0"
+            >
+              +{{ walletSummary().dailyBonusRate | number }} نقطة يومياً
+            </strong>
+            بدون انتهاء صلاحية.
+          </p>
+        </div>
+
+        <!-- 3 Primary Action Buttons -->
+        <div class="flex flex-wrap items-center gap-3 pt-1">
+          <a
+            routerLink="/customer/redeem"
+            class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-sapphire text-white font-label text-label-lg hover:bg-sapphire-light transition-colors duration-state-change"
+          >
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">redeem</span>
+            <span>استبدال النقاط</span>
+          </a>
+
+          <a
+            routerLink="/customer/transfer"
+            class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-coral text-white font-label text-label-lg hover:bg-coral-hover transition-colors duration-state-change"
+          >
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">swap_horiz</span>
+            <span>تحويل النقاط</span>
+          </a>
+
+          <a
+            routerLink="/customer/recharge"
+            class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-pearl text-sapphire border border-outline-variant font-label text-label-lg hover:border-coral hover:text-coral transition-colors duration-state-change"
+          >
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add_card</span>
+            <span>شحن كارت</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Metallic Dark Sapphire Card Visual (5 cols) -->
+      <div class="lg:col-span-5">
+        <div
+          class="rounded-card bg-gradient-to-br from-sapphire via-[#143048] to-sapphire-light text-white p-6 sm:p-7 border border-coral/40 shadow-[0_20px_40px_rgba(15,37,55,0.20)] flex flex-col justify-between gap-8 relative overflow-hidden"
+        >
+          <div
+            class="absolute -left-10 -top-10 w-40 h-40 rounded-full bg-coral/20 pointer-events-none"
+            aria-hidden="true"
+          ></div>
+
+          <div class="relative z-10 flex items-center justify-between">
+            <div>
+              <span class="font-label text-label-md text-coral-container/90 block">
+                بطاقة النخبة المعدنية
+              </span>
+              <span class="font-headline text-title-lg text-white">ShopyLink Plus</span>
+            </div>
+            <span class="material-symbols-outlined text-coral-container text-[24px]" aria-hidden="true"
+              >contactless</span
+            >
+          </div>
+
+          <div class="relative z-10 flex items-end justify-between pt-4 border-t border-white/15">
+            <div>
+              <span class="font-label text-label-sm text-white/70 block">الرقم التسلسلي</span>
+              <span class="font-mono text-mono-md tracking-wider tabular-nums text-white" dir="ltr">
+                {{ accountNumber() }}
+              </span>
+            </div>
+
+            <span
+              class="px-3 py-1 rounded-full bg-coral text-white font-label text-label-md tabular-nums"
+            >
+              +{{ walletSummary().dailyBonusRate | number }} نقاط يومياً
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+  }
+
+  <!-- Quick Actions Strip -->
+  <section aria-label="إجراءات سريعة" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-4">
+    @for (tile of quickActions; track tile.route) {
+      <a
+        [routerLink]="tile.route"
+        class="p-4 rounded-card bg-surface-card border border-outline-variant hover:border-coral hover:shadow-card transition-all duration-state-change flex items-center gap-3 group"
+      >
+        <div
+          class="w-10 h-10 rounded-DEFAULT flex items-center justify-center shrink-0 transition-colors"
+          [class]="
+            tile.accent
+              ? 'bg-coral-container text-on-coral-container'
+              : 'bg-sapphire-container text-sapphire group-hover:bg-coral-container group-hover:text-on-coral-container'
+          "
+        >
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">{{
+            tile.icon
+          }}</span>
+        </div>
+        <span class="font-label text-label-lg text-sapphire">{{ tile.label }}</span>
+      </a>
+    }
+  </section>
+
+  <!-- Recent Transactions Ledger -->
+  <section class="slp-card p-6 lg:p-8 flex flex-col gap-5">
+    <div class="flex items-center justify-between gap-4">
+      <h2 class="font-headline text-title-lg text-sapphire">سجل العمليات الحديثة</h2>
+      <a
+        routerLink="/customer/transactions"
+        class="font-label text-label-lg text-coral hover:text-coral-hover hover:underline"
+      >
+        عرض السجل الكامل
+      </a>
+    </div>
+
+    @if (isLoading()) {
+      <!-- Table Loading Skeleton -->
+      <div class="flex flex-col gap-3 animate-pulse" aria-label="جاري تحميل سجل العمليات">
+        <div class="h-10 rounded-sm bg-pearl"></div>
+        <div class="h-12 rounded-sm bg-outline-variant/30"></div>
+        <div class="h-12 rounded-sm bg-outline-variant/25"></div>
+        <div class="h-12 rounded-sm bg-outline-variant/20"></div>
+      </div>
+    } @else if (transactions().length > 0) {
+      <div class="overflow-x-auto">
+        <table class="w-full text-right border-collapse">
+          <thead>
+            <tr class="border-b border-outline-variant bg-pearl text-on-surface-variant font-label text-label-md">
+              <th scope="col" class="py-3 px-4">العملية</th>
+              <th scope="col" class="py-3 px-4">التاريخ</th>
+              <th scope="col" class="py-3 px-4">النقاط</th>
+              <th scope="col" class="py-3 px-4">الحالة</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-outline-variant font-body text-body-md">
+            @for (tx of transactions(); track tx.id) {
+              <tr class="hover:bg-surface-subtle transition-colors">
+                <td class="py-3.5 px-4 text-on-surface font-medium">{{ tx.title }}</td>
+                <td class="py-3.5 px-4 text-on-surface-variant tabular-nums">
+                  {{ formatTransactionDate(tx.occurredAt) }}
+                </td>
+                <td
+                  class="py-3.5 px-4 font-bold tabular-nums"
+                  [class]="tx.pointsDelta >= 0 ? 'text-on-mint-container' : 'text-error'"
+                >
+                  {{ tx.pointsDelta >= 0 ? '+' : '' }}{{ tx.pointsDelta | number }} نقطة
+                </td>
+                <td class="py-3.5 px-4">
+                  <span
+                    class="inline-flex items-center px-3 py-1 rounded-full font-label text-label-md"
+                    [class]="statusBadgeClasses(tx.status)"
+                  >
+                    {{ statusLabel(tx.status) }}
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <!-- Refined Empty State -->
+      <div class="py-10 px-4 flex flex-col items-center text-center gap-4 border border-dashed border-outline-variant rounded-card bg-pearl/60">
+        <div
+          class="w-14 h-14 rounded-full bg-sapphire-container text-sapphire flex items-center justify-center"
+        >
+          <span class="material-symbols-outlined text-[28px]" aria-hidden="true">receipt_long</span>
+        </div>
+
+        <div class="flex flex-col gap-1.5 max-w-md">
+          <h3 class="font-headline text-title-md text-sapphire">لا توجد عمليات مسجلة حتى الآن</h3>
+          <p class="font-body text-body-md text-on-surface-variant">
+            ابدأ بشحن أول كارت خدش لزيادة رصيد نقاطك أو استبدالها بقسائم خصم فورية.
+          </p>
+        </div>
+
+        <a
+          routerLink="/customer/recharge"
+          class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-coral text-white font-label text-label-md hover:bg-coral-hover transition-colors duration-state-change"
+        >
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add_card</span>
+          <span>اشحن كارتك الأول الآن</span>
+        </a>
+      </div>
+    }
+  </section>
+</div>

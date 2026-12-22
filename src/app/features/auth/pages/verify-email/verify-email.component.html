@@ -1,0 +1,191 @@
+<div class="flex flex-col gap-gutter-lg">
+  <!-- Header -->
+  <div class="flex items-center justify-between gap-gutter-md border-b border-outline-variant pb-gutter-md">
+    <div class="inline-flex items-center gap-2">
+      <span class="w-2.5 h-2.5 rounded-full bg-coral"></span>
+      <span class="font-headline text-title-lg text-on-surface">تأكيد البريد الإلكتروني</span>
+    </div>
+  </div>
+
+  @if (verifiedAccountNumber(); as accountNumber) {
+    <!-- Verification Success State -->
+    <div class="flex flex-col items-center text-center gap-gutter-md py-gutter-md">
+      <div
+        class="w-16 h-16 rounded-full bg-mint-container text-on-mint-container flex items-center justify-center"
+      >
+        <span class="material-symbols-outlined text-[34px]" aria-hidden="true">task_alt</span>
+      </div>
+
+      <div class="flex flex-col gap-gutter-xs">
+        <h2 class="font-headline text-headline-md text-on-surface">
+          تم تفعيل محفظتك بنجاح!
+        </h2>
+        <p class="font-body text-body-md text-on-surface-variant max-w-md">
+          تم تأكيد بريدك الإلكتروني وإنشاء رقم محفظتك الفريد في منصة ShopyLink Plus، وسيكون متاحاً
+          مباشرة داخل لوحة المحفظة.
+        </p>
+      </div>
+
+      <div
+        class="w-full max-w-sm p-gutter-md rounded-md bg-sapphire-container/65 border border-sapphire/15 flex flex-col gap-1"
+      >
+        <span class="font-label text-label-md text-on-surface-variant">رقم الحساب (المحفظة)</span>
+        <span
+          class="font-mono text-headline-md font-bold text-sapphire tracking-wider tabular-nums"
+          dir="ltr"
+        >
+          {{ accountNumber }}
+        </span>
+      </div>
+
+      <button
+        type="button"
+        (click)="goToLogin()"
+        class="w-full max-w-sm inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3.5 rounded-sm bg-sapphire text-white font-label text-label-lg hover:bg-sapphire-light transition-colors duration-state-change"
+      >
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">login</span>
+        <span>الانتقال إلى تسجيل الدخول</span>
+      </button>
+
+      <p class="font-label text-label-md text-on-surface-variant">
+        سيتم تحويلك تلقائياً خلال
+        <span class="font-mono text-coral tabular-nums">{{ redirectCountdown() }}</span>
+        ثوانٍ...
+      </p>
+    </div>
+  } @else {
+    <!-- OTP Entry State -->
+    <form
+      [formGroup]="verifyForm"
+      (ngSubmit)="onSubmit()"
+      class="flex flex-col gap-gutter-md"
+      novalidate
+    >
+      <div class="flex flex-col gap-gutter-xs">
+        <h2 class="font-headline text-headline-md text-on-surface">أدخل رمز التحقق المرسل إليك</h2>
+        <p class="font-body text-body-md text-on-surface-variant">
+          أرسلنا رمزاً مكوناً من 6 أرقام إلى بريدك الإلكتروني لإتمام تفعيل المحفظة.
+        </p>
+      </div>
+
+      @if (hasPresetEmail()) {
+        <div
+          class="flex items-center justify-between gap-3 px-gutter-md py-2.5 rounded-sm bg-sapphire-container/60 border border-outline-variant"
+        >
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="material-symbols-outlined text-[18px] text-sapphire shrink-0" aria-hidden="true"
+              >mark_email_read</span
+            >
+            <span class="font-mono text-mono-sm text-sapphire truncate" dir="ltr">
+              {{ verifyForm.controls.email.value }}
+            </span>
+          </div>
+          <a
+            routerLink="/auth/register"
+            class="font-label text-label-md text-coral hover:underline shrink-0"
+          >
+            تعديل البريد
+          </a>
+        </div>
+      } @else {
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="verify-email-input" class="font-label text-label-md text-on-surface">
+            البريد الإلكتروني
+          </label>
+          <input
+            id="verify-email-input"
+            type="email"
+            dir="ltr"
+            formControlName="email"
+            placeholder="omar@example.com"
+            class="w-full rounded-sm border border-outline-variant bg-surface-card px-gutter-md py-2.5 font-body text-body-md text-on-surface text-right placeholder:text-outline focus:border-sapphire focus:outline-none focus:ring-2 focus:ring-sapphire/20"
+          />
+          <app-form-error
+            [control]="verifyForm.controls.email"
+            fieldLabel="البريد الإلكتروني"
+            [submitted]="submitted()"
+          />
+        </div>
+      }
+
+      @if (errorMessage(); as error) {
+        <div
+          class="flex items-start gap-2.5 p-3 rounded-sm border border-error/25 bg-error-container text-on-error-container"
+          role="alert"
+        >
+          <span class="material-symbols-outlined text-[20px] shrink-0 mt-0.5" aria-hidden="true"
+            >error</span
+          >
+          <p class="font-body text-body-md">{{ error }}</p>
+        </div>
+      }
+
+      <div class="flex flex-col items-center gap-gutter-sm py-gutter-sm">
+        <app-otp-input
+          formControlName="otpCode"
+          [hasError]="
+            verifyForm.controls.otpCode.invalid &&
+            (verifyForm.controls.otpCode.touched || submitted())
+          "
+          (completed)="onOtpCompleted()"
+        />
+        <app-form-error
+          [control]="verifyForm.controls.otpCode"
+          fieldLabel="رمز التحقق"
+          [submitted]="submitted()"
+          [customMessages]="{
+            required: 'يرجى إدخال رمز التحقق المكون من 6 أرقام',
+            pattern: 'رمز التحقق يجب أن يتكون من 6 أرقام صحيحة'
+          }"
+        />
+      </div>
+
+      <!-- Resend Countdown -->
+      <div class="flex items-center justify-center gap-2">
+        <span class="font-body text-body-md text-on-surface-variant">لم يصلك الرمز؟</span>
+        @if (resendCooldown() > 0) {
+          <span class="font-label text-label-md text-on-surface-variant">
+            إعادة إرسال الرمز خلال
+            <span class="font-mono text-sapphire tabular-nums" dir="ltr">
+              {{ formattedCooldown() }}
+            </span>
+          </span>
+        } @else {
+          <button
+            type="button"
+            (click)="onResendOtp()"
+            [disabled]="isResending()"
+            class="inline-flex items-center gap-1.5 font-label text-label-lg text-coral hover:text-coral-hover hover:underline disabled:opacity-50"
+          >
+            @if (isResending()) {
+              <app-loading-spinner size="sm" tone="coral" />
+              <span>جاري الإرسال...</span>
+            } @else {
+              <span>إعادة إرسال الرمز</span>
+            }
+          </button>
+        }
+      </div>
+
+      <button
+        type="submit"
+        [disabled]="isLoading()"
+        class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3.5 rounded-sm bg-coral text-white font-label text-label-lg hover:bg-coral-hover disabled:opacity-65 disabled:cursor-not-allowed transition-colors duration-state-change"
+      >
+        @if (isLoading()) {
+          <app-loading-spinner size="sm" tone="light" />
+          <span>جاري التحقق من الرمز...</span>
+        } @else {
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">verified</span>
+          <span>تأكيد الرمز وتفعيل الحساب</span>
+        }
+      </button>
+
+      <div class="pt-gutter-sm border-t border-outline-variant flex items-center justify-center gap-2">
+        <a routerLink="/auth/login" class="font-label text-label-lg text-sapphire hover:underline">
+          العودة إلى تسجيل الدخول
+        </a>
+      </div>
+    </form>
+  }
+</div>

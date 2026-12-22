@@ -1,0 +1,139 @@
+<div class="flex flex-col gap-gutter-lg max-w-3xl">
+  <header class="flex flex-col gap-1">
+    <a
+      [routerLink]="['/admin/merchants', merchantId(), 'branches']"
+      class="inline-flex items-center gap-1.5 font-label text-label-md text-coral hover:underline self-start mb-1"
+    >
+      <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
+      <span>العودة إلى الفروع</span>
+    </a>
+    <h1 class="font-headline text-headline-lg text-sapphire">
+      إضافة فرع جديد {{ merchant()?.name ? '— ' + merchant()?.name : '' }}
+    </h1>
+    <p class="font-body text-body-md text-on-surface-variant">
+      ينشئ هذا النموذج حساب دخول كاشير (`BranchUser`) مرتبطاً بكل من `MerchantId` و`BranchId`.
+    </p>
+  </header>
+
+  <form
+    [formGroup]="branchForm"
+    (ngSubmit)="onSubmit()"
+    class="slp-card p-6 sm:p-gutter-xl flex flex-col gap-gutter-md"
+    novalidate
+  >
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+      <div class="flex flex-col gap-1">
+        <label for="bf-name" class="font-label text-label-md text-on-surface">اسم الفرع</label>
+        <input
+          id="bf-name"
+          type="text"
+          formControlName="branchName"
+          placeholder="مثال: فرع الزمالك"
+          class="rounded-sm border border-outline-variant bg-surface-card px-gutter-md py-2.5 font-body text-body-md focus:border-sapphire focus:outline-none focus:ring-2 focus:ring-sapphire/20"
+        />
+        <app-form-error
+          [control]="branchForm.controls.branchName"
+          fieldLabel="اسم الفرع"
+          [submitted]="submitted()"
+        />
+      </div>
+
+      <div class="flex flex-col gap-1">
+        <label for="bf-code" class="font-label text-label-md text-on-surface">كود الفرع</label>
+        <input
+          id="bf-code"
+          type="text"
+          dir="ltr"
+          formControlName="branchCode"
+          placeholder="BR-104"
+          class="rounded-sm border border-outline-variant bg-surface-card px-gutter-md py-2.5 font-mono text-mono-sm text-right uppercase focus:border-sapphire focus:outline-none focus:ring-2 focus:ring-sapphire/20"
+        />
+        <app-form-error
+          [control]="branchForm.controls.branchCode"
+          fieldLabel="كود الفرع"
+          [submitted]="submitted()"
+        />
+      </div>
+    </div>
+
+    <div class="flex flex-col gap-1">
+      <label for="bf-city" class="font-label text-label-md text-on-surface">المدينة / المحافظة</label>
+      <input
+        id="bf-city"
+        type="text"
+        formControlName="city"
+        placeholder="القاهرة"
+        class="rounded-sm border border-outline-variant bg-surface-card px-gutter-md py-2.5 font-body text-body-md focus:border-sapphire focus:outline-none focus:ring-2 focus:ring-sapphire/20"
+      />
+      <app-form-error
+        [control]="branchForm.controls.city"
+        fieldLabel="المدينة / المحافظة"
+        [submitted]="submitted()"
+      />
+    </div>
+
+    <div class="p-gutter-md rounded-md bg-surface-subtle border border-outline-variant flex flex-col gap-gutter-sm">
+      <span class="font-label text-label-md text-sapphire">بيانات دخول الفرع (BranchUser)</span>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+        <div class="flex flex-col gap-1">
+          <label for="bf-email" class="font-label text-label-md text-on-surface-variant">
+            البريد الإلكتروني للفرع
+          </label>
+          <input
+            id="bf-email"
+            type="email"
+            dir="ltr"
+            formControlName="loginEmail"
+            placeholder="zamalek@partner.eg"
+            class="rounded-sm border border-outline-variant bg-surface-card px-gutter-md py-2 font-mono text-mono-sm text-right focus:border-sapphire focus:outline-none focus:ring-2 focus:ring-sapphire/20"
+          />
+          <app-form-error
+            [control]="branchForm.controls.loginEmail"
+            fieldLabel="البريد الإلكتروني للفرع"
+            [submitted]="submitted()"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label for="bf-pass" class="font-label text-label-md text-on-surface-variant">
+            كلمة المرور المبدئية
+          </label>
+          <input
+            id="bf-pass"
+            type="password"
+            formControlName="initialPassword"
+            placeholder="8 أحرف على الأقل"
+            class="rounded-sm border border-outline-variant bg-surface-card px-gutter-md py-2 font-mono text-mono-sm focus:border-sapphire focus:outline-none focus:ring-2 focus:ring-sapphire/20"
+          />
+          <app-form-error
+            [control]="branchForm.controls.initialPassword"
+            fieldLabel="كلمة المرور المبدئية"
+            [submitted]="submitted()"
+          />
+        </div>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-end gap-3 pt-2">
+      <a
+        [routerLink]="['/admin/merchants', merchantId(), 'branches']"
+        class="px-6 py-3 rounded-sm border border-outline-variant text-on-surface-variant font-label text-label-lg hover:bg-surface-subtle transition-colors"
+      >
+        إلغاء
+      </a>
+      <button
+        type="submit"
+        [disabled]="isSaving()"
+        class="px-7 py-3 rounded-sm bg-coral text-white font-label text-label-lg hover:bg-coral-hover disabled:opacity-60 inline-flex items-center gap-2 transition-colors"
+      >
+        @if (isSaving()) {
+          <app-loading-spinner size="sm" tone="light" />
+          <span>جاري الحفظ...</span>
+        } @else {
+          <span>حفظ وتفعيل الفرع</span>
+        }
+      </button>
+    </div>
+  </form>
+</div>

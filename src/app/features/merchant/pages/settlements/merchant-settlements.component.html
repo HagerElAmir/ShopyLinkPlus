@@ -1,0 +1,241 @@
+<div class="flex flex-col gap-gutter-lg">
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <h1 class="font-headline text-headline-lg text-sapphire">التسويات المالية</h1>
+      <p class="font-body text-body-md text-on-surface-variant">
+        متابعة إجمالي المخصوم وعمولات المنصة وصافي المستحق المعلق وطلبات السحب.
+      </p>
+    </div>
+
+    @if (isOwner()) {
+      <button
+        type="button"
+        (click)="openPayoutModal()"
+        [disabled]="summary().pendingNetPayoutEgp <= 0"
+        class="inline-flex items-center gap-2 px-6 py-3 rounded-sm bg-coral text-white font-label text-label-lg hover:bg-coral-hover disabled:opacity-50 disabled:cursor-not-allowed self-start"
+      >
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">account_balance</span>
+        <span>طلب سحب المستحقات</span>
+      </button>
+    }
+  </div>
+
+  @if (!isOwner()) {
+    <div class="p-gutter-md rounded-md bg-sapphire-container/60 border border-sapphire/15 flex items-center gap-2.5 text-sapphire">
+      <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">info</span>
+      <p class="font-label text-label-md">يتم طلب سحب المستحقات من حساب الإدارة المالية للشركة.</p>
+    </div>
+  }
+
+  <!-- 4 Summary Cards -->
+  @if (isLoading()) {
+    <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter-md animate-pulse">
+      @for (i of [1, 2, 3, 4]; track i) {
+        <div class="slp-card p-gutter-lg h-24"></div>
+      }
+    </section>
+  } @else {
+    <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter-md">
+      <article class="slp-card p-gutter-lg flex flex-col gap-1">
+        <span class="font-label text-label-md text-on-surface-variant">إجمالي المخصوم (Gross)</span>
+        <span class="font-headline text-headline-md text-sapphire tabular-nums">
+          {{ summary().totalGrossEgp | number: '1.2-2' }} ج.م
+        </span>
+      </article>
+
+      <article class="slp-card p-gutter-lg flex flex-col gap-1">
+        <span class="font-label text-label-md text-on-surface-variant">إجمالي عمولات المنصة</span>
+        <span class="font-headline text-headline-md text-coral tabular-nums">
+          {{ summary().totalPlatformFeesEgp | number: '1.2-2' }} ج.م
+        </span>
+      </article>
+
+      <article class="slp-card p-gutter-lg flex flex-col gap-1 border-r-4 border-r-sapphire">
+        <span class="font-label text-label-md text-on-surface-variant">
+          صافي المستحق المعلق
+        </span>
+        <span class="font-headline text-headline-md text-sapphire tabular-nums">
+          {{ summary().pendingNetPayoutEgp | number: '1.2-2' }} ج.م
+        </span>
+      </article>
+
+      <article class="slp-card p-gutter-lg flex flex-col gap-1 border-r-4 border-r-on-mint-container">
+        <span class="font-label text-label-md text-on-surface-variant">
+          إجمالي ما تم صرفه (Settled)
+        </span>
+        <span class="font-headline text-headline-md text-on-mint-container tabular-nums">
+          {{ summary().totalSettledEgp | number: '1.2-2' }} ج.م
+        </span>
+      </article>
+    </section>
+  }
+
+  <!-- Payout Requests History -->
+  <section class="flex flex-col gap-gutter-md">
+    <h2 class="font-headline text-headline-md text-sapphire">سجل طلبات سحب المستحقات</h2>
+
+    <div class="slp-card overflow-hidden">
+      @if (payouts().length > 0) {
+        <div class="overflow-x-auto">
+          <table class="w-full text-right border-collapse">
+            <thead class="bg-surface-subtle border-b border-outline-variant">
+              <tr>
+                <th scope="col" class="px-gutter-md py-3.5 font-label text-label-md text-on-surface-variant">رقم الطلب</th>
+                <th scope="col" class="px-gutter-md py-3.5 font-label text-label-md text-on-surface-variant">التاريخ</th>
+                <th scope="col" class="px-gutter-md py-3.5 font-label text-label-md text-on-surface-variant">الإجمالي</th>
+                <th scope="col" class="px-gutter-md py-3.5 font-label text-label-md text-on-surface-variant">العمولة</th>
+                <th scope="col" class="px-gutter-md py-3.5 font-label text-label-md text-on-surface-variant">الصافي</th>
+                <th scope="col" class="px-gutter-md py-3.5 font-label text-label-md text-on-surface-variant">طريقة الاستلام</th>
+                <th scope="col" class="px-gutter-md py-3.5 font-label text-label-md text-on-surface-variant">مرجع التحويل البنكي</th>
+                <th scope="col" class="px-gutter-md py-3.5 font-label text-label-md text-on-surface-variant">الحالة</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-outline-variant">
+              @for (req of payouts(); track req.id) {
+                <tr class="hover:bg-surface-subtle">
+                  <td class="px-gutter-md py-3.5 font-mono text-mono-sm text-sapphire tabular-nums" dir="ltr">
+                    {{ req.requestNumber }}
+                  </td>
+                  <td class="px-gutter-md py-3.5 font-body text-body-md text-on-surface-variant tabular-nums">
+                    {{ formatDate(req.requestedAt) }}
+                  </td>
+                  <td class="px-gutter-md py-3.5 font-label text-label-md tabular-nums">
+                    {{ req.grossAmountEgp | number: '1.2-2' }} ج.م
+                  </td>
+                  <td class="px-gutter-md py-3.5 font-label text-label-md text-coral tabular-nums">
+                    {{ req.platformFeeEgp | number: '1.2-2' }} ج.م
+                  </td>
+                  <td class="px-gutter-md py-3.5 font-label text-label-md text-on-mint-container tabular-nums">
+                    {{ req.netAmountEgp | number: '1.2-2' }} ج.م
+                  </td>
+                  <td class="px-gutter-md py-3.5 font-body text-body-md">
+                    {{ payoutMethodLabel(req.payoutMethod) }}
+                  </td>
+                  <td class="px-gutter-md py-3.5 font-mono text-mono-sm text-on-surface-variant" dir="ltr">
+                    {{ req.bankReferenceNumber || '—' }}
+                  </td>
+                  <td class="px-gutter-md py-3.5">
+                    <div class="flex flex-col gap-1 items-start">
+                      <span
+                        class="inline-flex px-2.5 py-1 rounded-full font-label text-label-md"
+                        [class]="statusClasses(req.status)"
+                      >
+                        {{ statusLabel(req.status) }}
+                      </span>
+                      @if (req.status === 'Rejected' && req.rejectionReason) {
+                        <span class="font-label text-label-sm text-error">
+                          {{ req.rejectionReason }}
+                        </span>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="py-12 px-6 flex flex-col items-center text-center gap-2 bg-pearl/50">
+          <span class="material-symbols-outlined text-[30px] text-sapphire/60" aria-hidden="true"
+            >account_balance</span
+          >
+          <h3 class="font-headline text-title-md text-sapphire">لا توجد طلبات سحب مسجلة حتى الآن</h3>
+          <p class="font-body text-body-md text-on-surface-variant">
+            عند توفر رصيد مستحق معلق، يمكن للإدارة المالية تقديم طلب سحب من هنا.
+          </p>
+        </div>
+      }
+    </div>
+  </section>
+</div>
+
+<!-- Payout Request Modal (MerchantOwner Only) -->
+@if (payoutModalOpen() && isOwner()) {
+  <div
+    class="fixed inset-0 z-50 bg-sapphire/50 backdrop-blur-xs flex items-center justify-center p-gutter-md"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="payout-modal-title"
+  >
+    <form
+      [formGroup]="payoutForm"
+      (ngSubmit)="submitPayoutRequest()"
+      class="slp-card max-w-md w-full p-gutter-xl flex flex-col gap-gutter-md"
+      novalidate
+    >
+      <div class="flex items-center justify-between border-b border-outline-variant pb-3">
+        <h3 id="payout-modal-title" class="font-headline text-headline-md text-sapphire">
+          طلب سحب المستحقات
+        </h3>
+        <button
+          type="button"
+          (click)="closePayoutModal()"
+          aria-label="إغلاق"
+          class="w-8 h-8 rounded-full hover:bg-surface-subtle flex items-center justify-center text-on-surface-variant"
+        >
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <div class="p-3 rounded-sm bg-sapphire-container/60 text-sapphire flex items-center justify-between">
+        <span class="font-label text-label-md">صافي المبلغ المتاح للسحب</span>
+        <span class="font-headline text-title-md tabular-nums">
+          {{ summary().pendingNetPayoutEgp | number: '1.2-2' }} ج.م
+        </span>
+      </div>
+
+      @if (errorMessage(); as err) {
+        <p class="font-label text-label-md text-error" role="alert">{{ err }}</p>
+      }
+
+      <label class="flex flex-col gap-1">
+        <span class="font-label text-label-md text-on-surface">طريقة الاستلام</span>
+        <select
+          formControlName="payoutMethod"
+          class="rounded-sm border border-outline-variant bg-surface-card px-3 py-2.5 font-body text-body-md focus:border-sapphire focus:outline-none focus:ring-2 focus:ring-sapphire/20"
+        >
+          <option value="BankTransfer">تحويل بنكي (IBAN / رقم الحساب)</option>
+          <option value="InstaPay">تحويل InstaPay</option>
+          <option value="Wallet">محفظة إلكترونية</option>
+        </select>
+      </label>
+
+      <label class="flex flex-col gap-1">
+        <span class="font-label text-label-md text-on-surface">بيانات حساب الاستلام</span>
+        <input
+          type="text"
+          formControlName="destinationDetails"
+          placeholder="أدخل IBAN أو عنوان InstaPay أو رقم المحفظة"
+          class="rounded-sm border border-outline-variant bg-surface-card px-3 py-2.5 font-body text-body-md focus:border-sapphire focus:outline-none focus:ring-2 focus:ring-sapphire/20"
+        />
+        <app-form-error
+          [control]="payoutForm.controls.destinationDetails"
+          fieldLabel="بيانات حساب الاستلام"
+          [submitted]="submitted()"
+        />
+      </label>
+
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button
+          type="button"
+          (click)="closePayoutModal()"
+          class="px-4 py-2 rounded-sm border border-outline-variant font-label text-label-md text-on-surface-variant"
+        >
+          إلغاء
+        </button>
+        <button
+          type="submit"
+          [disabled]="isSubmitting()"
+          class="px-5 py-2.5 rounded-sm bg-coral text-white font-label text-label-md hover:bg-coral-hover disabled:opacity-60 inline-flex items-center gap-2"
+        >
+          @if (isSubmitting()) {
+            <app-loading-spinner size="sm" tone="light" />
+            <span>جاري الإرسال...</span>
+          } @else {
+            <span>إرسال الطلب</span>
+          }
+        </button>
+      </div>
+    </form>
+  </div>
+}

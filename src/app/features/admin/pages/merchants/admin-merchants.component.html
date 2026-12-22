@@ -1,0 +1,242 @@
+<div class="flex flex-col gap-gutter-lg">
+  <!-- Header Bar with Prominent Primary CTA -->
+  <header class="flex flex-wrap items-center justify-between gap-gutter-md">
+    <div class="flex flex-col gap-1">
+      <h1 class="font-headline text-headline-lg text-sapphire">الشركات والفروع</h1>
+      <p class="font-body text-body-md text-on-surface-variant">
+        إدارة الشركات المتعاقدة، نسب العمولات، الحسابات البنكية، وحسابات الكاشير للفروع.
+      </p>
+    </div>
+
+    <a
+      routerLink="/admin/merchants/new"
+      class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3 rounded-sm bg-coral text-white font-label text-label-lg hover:bg-coral-hover transition-colors duration-state-change shadow-card"
+    >
+      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add_business</span>
+      <span>+ إضافة شركة جديدة</span>
+    </a>
+  </header>
+
+  <!-- Search & Status Filter Pills -->
+  <section class="slp-card p-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+    <div class="relative flex-1 min-w-[260px] max-w-md flex items-center">
+      <span
+        class="material-symbols-outlined text-[20px] text-on-surface-variant absolute right-3 pointer-events-none"
+        aria-hidden="true"
+        >search</span
+      >
+      <input
+        type="search"
+        [ngModel]="searchQuery()"
+        (ngModelChange)="searchQuery.set($event)"
+        placeholder="ابحث باسم الشركة، التصنيف، أو رقم IBAN..."
+        class="w-full rounded-sm border border-outline-variant bg-surface-subtle pr-10 pl-gutter-md py-2.5 font-body text-body-md text-on-surface placeholder:text-outline focus:border-sapphire focus:outline-none focus:ring-2 focus:ring-sapphire/20"
+      />
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2" role="group" aria-label="تصفية حالة الشركات">
+      <button
+        type="button"
+        (click)="setStatusFilter('All')"
+        class="px-4 py-2 rounded-full font-label text-label-md transition-colors tabular-nums"
+        [class]="
+          statusFilter() === 'All'
+            ? 'bg-sapphire text-white'
+            : 'bg-surface-subtle border border-outline-variant text-on-surface-variant hover:text-sapphire'
+        "
+      >
+        الكل ({{ merchants().length }})
+      </button>
+      <button
+        type="button"
+        (click)="setStatusFilter('Active')"
+        class="px-4 py-2 rounded-full font-label text-label-md transition-colors tabular-nums"
+        [class]="
+          statusFilter() === 'Active'
+            ? 'bg-sapphire text-white'
+            : 'bg-surface-subtle border border-outline-variant text-on-surface-variant hover:text-sapphire'
+        "
+      >
+        نشطة ({{ activeCount() }})
+      </button>
+      <button
+        type="button"
+        (click)="setStatusFilter('Inactive')"
+        class="px-4 py-2 rounded-full font-label text-label-md transition-colors tabular-nums"
+        [class]="
+          statusFilter() === 'Inactive'
+            ? 'bg-sapphire text-white'
+            : 'bg-surface-subtle border border-outline-variant text-on-surface-variant hover:text-sapphire'
+        "
+      >
+        معطلة ({{ inactiveCount() }})
+      </button>
+    </div>
+  </section>
+
+  <!-- Full-Width Merchants Table ONLY (No Embedded Bottom/Side Form) -->
+  <section aria-label="جدول الشركات المتعاقدة" class="slp-card overflow-hidden">
+    @if (isLoading()) {
+      <div class="p-6 flex flex-col gap-3 animate-pulse">
+        <div class="h-10 rounded bg-pearl"></div>
+        <div class="h-12 rounded bg-outline-variant/30"></div>
+        <div class="h-12 rounded bg-outline-variant/25"></div>
+        <div class="h-12 rounded bg-outline-variant/20"></div>
+      </div>
+    } @else if (filteredMerchants().length > 0) {
+      <div class="w-full overflow-x-auto">
+        <table class="w-full text-right border-collapse">
+          <thead class="bg-surface-subtle border-b border-outline-variant">
+            <tr>
+              <th scope="col" class="px-gutter-md py-3 font-label text-label-md text-on-surface-variant">
+                الشركة
+              </th>
+              <th scope="col" class="px-gutter-md py-3 font-label text-label-md text-on-surface-variant">
+                التصنيف
+              </th>
+              <th scope="col" class="px-gutter-md py-3 font-label text-label-md text-on-surface-variant">
+                عدد الفروع
+              </th>
+              <th scope="col" class="px-gutter-md py-3 font-label text-label-md text-on-surface-variant">
+                نسبة العمولة %
+              </th>
+              <th scope="col" class="px-gutter-md py-3 font-label text-label-md text-on-surface-variant">
+                الحساب البنكي / IBAN
+              </th>
+              <th scope="col" class="px-gutter-md py-3 font-label text-label-md text-on-surface-variant">
+                الحالة
+              </th>
+              <th scope="col" class="px-gutter-md py-3 font-label text-label-md text-on-surface-variant">
+                الإجراءات
+              </th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-outline-variant">
+            @for (merchant of filteredMerchants(); track merchant.id) {
+              <tr class="hover:bg-surface-subtle transition-colors duration-state-change">
+                <td class="px-gutter-md py-3.5 font-label text-label-lg text-sapphire">
+                  {{ merchant.name }}
+                </td>
+                <td class="px-gutter-md py-3.5 font-body text-body-md text-on-surface-variant">
+                  {{ categoryLabel(merchant.category) }}
+                </td>
+                <td class="px-gutter-md py-3.5 font-body text-body-md text-on-surface tabular-nums">
+                  {{ merchant.branchesCount }} فروع
+                </td>
+                <td class="px-gutter-md py-3.5 font-mono text-mono-sm text-on-surface tabular-nums">
+                  {{ merchant.commissionRate | number: '1.1-1' }}%
+                </td>
+                <td
+                  class="px-gutter-md py-3.5 font-mono text-mono-sm text-on-surface-variant tabular-nums"
+                  dir="ltr"
+                >
+                  {{ merchant.bankDetails || '—' }}
+                </td>
+                <td class="px-gutter-md py-3.5">
+                  <span
+                    class="px-2.5 py-1 rounded-full font-label text-label-md"
+                    [class]="
+                      merchant.isActive
+                        ? 'bg-mint-container text-on-mint-container'
+                        : 'bg-amber-container text-on-amber-container'
+                    "
+                  >
+                    {{ merchant.isActive ? 'نشط' : 'معطل' }}
+                  </span>
+                </td>
+                <td class="px-gutter-md py-3.5">
+                  <div class="flex items-center gap-2">
+                    <a
+                      [routerLink]="['/admin/merchants', merchant.id, 'branches']"
+                      class="px-3 py-1.5 rounded-sm bg-sapphire-container text-sapphire font-label text-label-sm hover:bg-sapphire hover:text-white transition-colors whitespace-nowrap"
+                    >
+                      إدارة الفروع
+                    </a>
+                    <a
+                      [routerLink]="['/admin/merchants', merchant.id, 'edit']"
+                      class="px-3 py-1.5 rounded-sm border border-outline-variant text-on-surface font-label text-label-sm hover:bg-surface-subtle transition-colors whitespace-nowrap"
+                    >
+                      تعديل
+                    </a>
+                    <button
+                      type="button"
+                      (click)="requestToggleStatus(merchant)"
+                      class="px-3 py-1.5 rounded-sm font-label text-label-sm transition-colors whitespace-nowrap"
+                      [class]="
+                        merchant.isActive
+                          ? 'bg-error-container text-on-error-container hover:bg-error hover:text-white'
+                          : 'bg-mint-container text-on-mint-container hover:bg-on-mint-container hover:text-white'
+                      "
+                    >
+                      {{ merchant.isActive ? 'تعطيل' : 'تفعيل' }}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <div class="py-14 px-6 flex flex-col items-center text-center gap-3 bg-pearl/50">
+        <div
+          class="w-14 h-14 rounded-full bg-sapphire-container text-sapphire flex items-center justify-center"
+        >
+          <span class="material-symbols-outlined text-[28px]" aria-hidden="true">storefront</span>
+        </div>
+        <h2 class="font-headline text-title-md text-sapphire">لا توجد شركات متعاقدة مطابقة</h2>
+        <p class="font-body text-body-md text-on-surface-variant max-w-md">
+          ابدأ بإضافة أول شركة متعاقدة مع حساب الإدارة المالية الخاص بها، ثم أضف الفروع وحسابات
+          الكاشير.
+        </p>
+        <a
+          routerLink="/admin/merchants/new"
+          class="mt-1 inline-flex items-center gap-2 px-5 py-2.5 rounded-sm bg-coral text-white font-label text-label-md hover:bg-coral-hover transition-colors"
+        >
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add_business</span>
+          <span>+ إضافة شركة جديدة</span>
+        </a>
+      </div>
+    }
+  </section>
+</div>
+
+<!-- Toggle Status Confirmation Modal -->
+@if (confirmToggleTarget(); as target) {
+  <div
+    class="fixed inset-0 z-50 bg-sapphire/50 backdrop-blur-xs flex items-center justify-center p-gutter-md"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div class="slp-card max-w-md w-full p-gutter-xl flex flex-col gap-gutter-md">
+      <h3 class="font-headline text-headline-md text-sapphire">
+        {{ target.isActive ? 'تأكيد تعطيل الشركة' : 'تأكيد تفعيل الشركة' }}
+      </h3>
+      <p class="font-body text-body-md text-on-surface-variant">
+        هل أنت متأكد من {{ target.isActive ? 'تعطيل' : 'تفعيل' }} شركة
+        <strong class="text-sapphire">{{ target.name }}</strong>؟
+      </p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button
+          type="button"
+          (click)="cancelToggleStatus()"
+          class="px-4 py-2 rounded-sm border border-outline-variant font-label text-label-md text-on-surface-variant"
+        >
+          إلغاء
+        </button>
+        <button
+          type="button"
+          (click)="confirmToggleStatus()"
+          class="px-5 py-2 rounded-sm font-label text-label-md text-white transition-colors"
+          [class]="
+            target.isActive
+              ? 'bg-error hover:bg-coral'
+              : 'bg-on-mint-container hover:bg-sapphire'
+          "
+        >
+          {{ target.isActive ? 'تأكيد التعطيل' : 'تأكيد التفعيل' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

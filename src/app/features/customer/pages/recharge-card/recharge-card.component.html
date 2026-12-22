@@ -1,0 +1,352 @@
+<div class="flex flex-col gap-7 sm:gap-8">
+  <!-- Page Header -->
+  <div>
+    <h1 class="font-headline text-headline-lg text-sapphire">شحن وتفعيل كارت الخدش</h1>
+    <p class="font-body text-body-md text-on-surface-variant">
+      أدخل بيانات كارت الخدش الورقي أو امسح رمز QR لإضافة النقاط الترحيبية وتفعيل العائد اليومي مدى
+      الحياة.
+    </p>
+  </div>
+
+  <!-- Two-Column Grid -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+    <!-- Right Column: Activation Form & Dynamic Confirmation -->
+    <section class="lg:col-span-7 slp-card p-6 sm:p-gutter-xl flex flex-col gap-gutter-lg">
+      <div
+        class="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant pb-gutter-md"
+      >
+        <h2 class="font-headline text-headline-md text-sapphire">بيانات الكارت</h2>
+        <button
+          type="button"
+          (click)="openQrScanner()"
+          class="inline-flex items-center gap-2 px-gutter-md py-2 rounded-sm bg-sapphire-container text-sapphire font-label text-label-md hover:bg-sapphire hover:text-white transition-colors duration-state-change"
+        >
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true"
+            >qr_code_scanner</span
+          >
+          <span>مسح رمز QR بالكاميرا</span>
+        </button>
+      </div>
+
+      @if (errorMessage(); as error) {
+        <div
+          class="flex items-start gap-2.5 p-3.5 rounded-sm border border-error/25 bg-error-container text-on-error-container"
+          role="alert"
+        >
+          <span class="material-symbols-outlined text-[20px] shrink-0 mt-0.5" aria-hidden="true"
+            >error</span
+          >
+          <p class="font-body text-body-md">{{ error }}</p>
+        </div>
+      }
+
+      <form
+        [formGroup]="rechargeForm"
+        (ngSubmit)="onSubmit()"
+        class="flex flex-col gap-gutter-md"
+        novalidate
+      >
+        <!-- Serial Number (8 Digits) -->
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="card-serial" class="font-label text-label-md text-on-surface">
+            الرقم التسلسلي للكارت
+          </label>
+          <input
+            id="card-serial"
+            type="text"
+            inputmode="numeric"
+            maxlength="8"
+            dir="ltr"
+            formControlName="serialNumber"
+            (input)="onSerialInput($event)"
+            placeholder="00000000"
+            class="w-full rounded-sm border border-outline-variant bg-surface-card px-gutter-md py-3 font-mono text-mono-md text-on-surface text-right placeholder:text-outline focus:border-sapphire focus:outline-none focus:ring-2 focus:ring-sapphire/20 tabular-nums transition-colors duration-state-change"
+            [class.border-error]="
+              rechargeForm.controls.serialNumber.invalid &&
+              (rechargeForm.controls.serialNumber.touched || submitted())
+            "
+          />
+          <span class="font-body text-body-md text-on-surface-variant">
+            الرقم التسلسلي المطبوع أسفل الباركود (8 أرقام)
+          </span>
+          <app-form-error
+            [control]="rechargeForm.controls.serialNumber"
+            fieldLabel="الرقم التسلسلي للكارت"
+            [submitted]="submitted()"
+            [customMessages]="{ pattern: 'يجب أن يتكون الرقم التسلسلي من 8 أرقام صحيحة' }"
+          />
+        </div>
+
+        <!-- Scratch Code (10 Alphanumeric with Eye Toggle) -->
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="card-scratch-code" class="font-label text-label-md text-on-surface">
+            كود الخدش
+          </label>
+          <div class="relative flex items-center">
+            <input
+              id="card-scratch-code"
+              [type]="showScratchCode() ? 'text' : 'password'"
+              maxlength="10"
+              dir="ltr"
+              formControlName="scratchCode"
+              (input)="onScratchInput($event)"
+              placeholder="أدخل الكود المكون من 10 أحرف"
+              class="w-full rounded-sm border border-outline-variant bg-surface-card pr-gutter-md pl-11 py-3 font-mono text-mono-md text-on-surface text-right uppercase placeholder:text-outline focus:border-sapphire focus:outline-none focus:ring-2 focus:ring-sapphire/20 tabular-nums transition-colors duration-state-change"
+              [class.border-error]="
+                rechargeForm.controls.scratchCode.invalid &&
+                (rechargeForm.controls.scratchCode.touched || submitted())
+              "
+            />
+            <button
+              type="button"
+              (click)="toggleScratchCodeVisibility()"
+              class="absolute left-3 text-on-surface-variant hover:text-sapphire transition-colors p-0.5 rounded focus:outline-none"
+              [attr.aria-label]="showScratchCode() ? 'إخفاء كود الخدش' : 'إظهار كود الخدش'"
+            >
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">
+                {{ showScratchCode() ? 'visibility_off' : 'visibility' }}
+              </span>
+            </button>
+          </div>
+          <span class="font-body text-body-md text-on-surface-variant">
+            اكشط الطبقة الفضية برفق للحصول على الكود السري (10 أحرف وأرقام)
+          </span>
+          <app-form-error
+            [control]="rechargeForm.controls.scratchCode"
+            fieldLabel="كود الخدش"
+            [submitted]="submitted()"
+            [customMessages]="{
+              pattern: 'يجب أن يتكون كود الخدش من 10 أحرف إنجليزية أو أرقام بدون رموز'
+            }"
+          />
+        </div>
+
+        <button
+          type="submit"
+          [disabled]="isSubmitting()"
+          class="w-full py-3.5 rounded-sm bg-sapphire text-white font-label text-label-lg hover:bg-sapphire-light disabled:opacity-65 disabled:cursor-not-allowed transition-colors duration-state-change flex items-center justify-center gap-2 mt-2"
+        >
+          @if (isSubmitting()) {
+            <app-loading-spinner size="sm" tone="light" />
+            <span>جاري تفعيل الكارت...</span>
+          } @else {
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">bolt</span>
+            <span>تفعيل الكارت وشحن النقاط فوراً</span>
+          }
+        </button>
+      </form>
+
+      <!-- Dynamic Green Confirmation Banner (Shown ONLY after backend verification/activation) -->
+      @if (activationResult(); as result) {
+        <div
+          class="p-gutter-lg rounded-md bg-mint-container border border-on-mint-container/25 flex items-start gap-gutter-md"
+          role="status"
+        >
+          <span
+            class="material-symbols-outlined text-[28px] text-on-mint-container shrink-0"
+            aria-hidden="true"
+            >check_circle</span
+          >
+          <div class="flex flex-col gap-1.5 flex-1">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="font-title text-title-md text-on-mint-container">
+                تم التفعيل بنجاح — {{ result.card.cardName }} (فئة
+                {{ result.card.denominationEgp | number }} جنيه)
+              </h3>
+              <span
+                class="font-mono text-mono-sm text-on-mint-container tabular-nums"
+                dir="ltr"
+              >
+                #{{ result.card.serialNumber }}
+              </span>
+            </div>
+            <p class="font-body text-body-md text-on-surface">
+              تمت إضافة
+              <strong>{{ result.welcomePointsAdded | number }} نقطة ترحيبية فورية</strong> +
+              <strong>{{ result.dailyYieldPoints | number }} نقطة يومياً مدى الحياة</strong> إلى
+              محفظتك.
+            </p>
+            <div class="pt-1">
+              <a
+                routerLink="/customer/cards"
+                class="inline-flex items-center gap-1.5 font-label text-label-md text-sapphire hover:underline"
+              >
+                <span>عرض الكارت في محفظة كروتي</span>
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true"
+                  >arrow_back</span
+                >
+              </a>
+            </div>
+          </div>
+        </div>
+      }
+    </section>
+
+    <!-- Left Column: Live Sapphire Card Preview + 3-Step Guide -->
+    <aside class="lg:col-span-5 flex flex-col gap-gutter-lg">
+      <!-- Live Metallic Sapphire & Coral Card Preview -->
+      <div
+        class="bg-sapphire text-white rounded-xl p-6 sm:p-gutter-xl shadow-card flex flex-col gap-gutter-lg relative overflow-hidden border border-sapphire-light"
+      >
+        <div
+          class="pointer-events-none absolute -left-10 -top-10 w-36 h-36 rounded-full bg-coral/15"
+          aria-hidden="true"
+        ></div>
+
+        <div class="relative z-10 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-1 rounded bg-white/15 font-mono text-mono-sm font-bold">+S</span>
+            <span class="font-headline text-title-md text-white">ShopyLink Plus</span>
+          </div>
+          <span class="px-3 py-1 rounded-full bg-coral text-white font-label text-label-md">
+            إصدار الياقوت والمرجان
+          </span>
+        </div>
+
+        <div class="relative z-10 flex flex-col gap-1.5 py-2">
+          <span class="font-label text-label-md text-white/70">كود الخدش السري</span>
+          <div
+            class="bg-surface-card text-sapphire rounded-sm px-gutter-md py-3 flex items-center justify-between border-2 border-coral"
+          >
+            <span class="font-mono text-title-lg tracking-widest tabular-nums" dir="ltr">
+              {{ previewScratchCode() }}
+            </span>
+            <button
+              type="button"
+              (click)="toggleScratchCodeVisibility()"
+              class="text-coral hover:text-coral-hover p-0.5 rounded focus:outline-none"
+              [attr.aria-label]="showScratchCode() ? 'إخفاء كود الخدش' : 'إظهار كود الخدش'"
+            >
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">
+                {{ showScratchCode() ? 'visibility_off' : 'visibility' }}
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <div class="relative z-10 flex flex-wrap items-center gap-2">
+          <span
+            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sapphire-light text-white font-label text-label-md"
+          >
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">auto_awesome</span>
+            <span>نقاط ترحيبية فورية</span>
+          </span>
+          <span
+            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sapphire-light text-white font-label text-label-md"
+          >
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true"
+              >all_inclusive</span
+            >
+            <span>نقاط يومية مدى الحياة</span>
+          </span>
+        </div>
+
+        <div class="relative z-10 pt-gutter-sm border-t border-white/15 flex items-center justify-between">
+          <span class="font-label text-label-md text-white/75">الرقم التسلسلي</span>
+          <span class="font-mono text-mono-md text-white tabular-nums" dir="ltr">
+            {{ previewSerial() }}
+          </span>
+        </div>
+      </div>
+
+      <!-- 3-Step Guide -->
+      <div class="slp-card p-gutter-lg flex flex-col gap-gutter-md">
+        <h2 class="font-headline text-title-lg text-sapphire">خطوات التفعيل السريعة</h2>
+        <div class="flex flex-col gap-gutter-md">
+          @for (step of steps; track step.number) {
+            <div class="flex items-start gap-3">
+              <span
+                class="w-7 h-7 rounded-full font-mono text-mono-sm flex items-center justify-center shrink-0 tabular-nums"
+                [class]="
+                  step.isFinal
+                    ? 'bg-mint-container text-on-mint-container'
+                    : 'bg-sapphire-container text-sapphire'
+                "
+              >
+                {{ step.number }}
+              </span>
+              <div>
+                <p class="font-label text-label-lg text-on-surface">{{ step.title }}</p>
+                <p class="font-body text-body-md text-on-surface-variant">{{ step.description }}</p>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- QR Scanner Integration Modal -->
+@if (qrModalOpen()) {
+  <div
+    class="fixed inset-0 z-50 bg-sapphire/45 backdrop-blur-xs flex items-center justify-center p-gutter-md"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="qr-modal-title"
+  >
+    <div class="slp-card max-w-md w-full p-gutter-xl flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between border-b border-outline-variant pb-3">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-[22px] text-sapphire" aria-hidden="true"
+            >qr_code_scanner</span
+          >
+          <h3 id="qr-modal-title" class="font-headline text-headline-md text-sapphire">
+            مسح رمز QR للكارت
+          </h3>
+        </div>
+        <button
+          type="button"
+          (click)="closeQrScanner()"
+          aria-label="إغلاق"
+          class="w-8 h-8 rounded-full hover:bg-surface-subtle flex items-center justify-center text-on-surface-variant"
+        >
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <div
+        class="p-6 rounded-md bg-pearl border border-dashed border-sapphire/30 flex flex-col items-center text-center gap-2"
+      >
+        <span class="material-symbols-outlined text-[40px] text-sapphire/70" aria-hidden="true"
+          >photo_camera</span
+        >
+        <p class="font-label text-label-md text-sapphire">واجهة ربط كاميرا مسح QR جاهزة</p>
+        <p class="font-body text-body-md text-on-surface-variant">
+          يمكنك لصق بيانات QR المقروءة بصيغة <code class="font-mono text-sapphire">SERIAL:CODE</code> لتعبئة
+          الحقول تلقائياً.
+        </p>
+      </div>
+
+      @if (qrError(); as err) {
+        <p class="font-label text-label-md text-error" role="alert">{{ err }}</p>
+      }
+
+      <input
+        type="text"
+        dir="ltr"
+        [value]="qrManualInput()"
+        (input)="onQrInputChange($event)"
+        placeholder="00000163:23TBOQ05DW"
+        class="w-full rounded-sm border border-outline-variant bg-surface-card px-gutter-md py-2.5 font-mono text-mono-md text-on-surface text-right focus:border-sapphire focus:outline-none focus:ring-2 focus:ring-sapphire/20"
+      />
+
+      <div class="flex items-center justify-end gap-2">
+        <button
+          type="button"
+          (click)="closeQrScanner()"
+          class="px-4 py-2 rounded-sm border border-outline-variant font-label text-label-md text-on-surface-variant hover:bg-surface-subtle"
+        >
+          إلغاء
+        </button>
+        <button
+          type="button"
+          (click)="applyQrPayload()"
+          class="px-5 py-2 rounded-sm bg-sapphire text-white font-label text-label-md hover:bg-sapphire-light"
+        >
+          تعبئة بيانات الكارت
+        </button>
+      </div>
+    </div>
+  </div>
+}

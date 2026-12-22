@@ -1,0 +1,261 @@
+<div class="flex flex-col gap-gutter-lg">
+  <div>
+    <h1 class="font-headline text-headline-lg text-sapphire">إدارة فئات الكروت — أونلاين وأوفلاين</h1>
+    <p class="font-body text-body-md text-on-surface-variant">
+      الفئات النشطة هنا تغذي صفحة شراء الكروت (`/customer/buy-card`) للعملاء مباشرة، مع إمكانية
+      توليد دفعات أكواد لكروت الخدش الورقية.
+    </p>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+    <!-- Add / Edit Tier Form -->
+    <section class="lg:col-span-5 slp-card p-6 sm:p-gutter-xl flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between border-b border-outline-variant pb-3">
+        <h2 class="font-headline text-headline-md text-sapphire">
+          {{ editingTierId() ? 'تعديل فئة الكارت' : 'إضافة فئة كارت جديدة' }}
+        </h2>
+        @if (editingTierId()) {
+          <button type="button" (click)="resetForm()" class="font-label text-label-md text-coral hover:underline">
+            إلغاء
+          </button>
+        }
+      </div>
+
+      <form [formGroup]="tierForm" (ngSubmit)="onSubmit()" class="flex flex-col gap-gutter-md" novalidate>
+        <div class="flex flex-col gap-1">
+          <label for="tier-name" class="font-label text-label-md text-on-surface">اسم الفئة / الكارت</label>
+          <input
+            id="tier-name"
+            type="text"
+            formControlName="name"
+            placeholder="مثال: كارت الياقوت الذهبي"
+            class="rounded-sm border border-outline-variant bg-surface-card px-3 py-2.5 font-body text-body-md focus:border-sapphire focus:outline-none focus:ring-2 focus:ring-sapphire/20"
+          />
+          <app-form-error [control]="tierForm.controls.name" fieldLabel="اسم الفئة" [submitted]="submitted()" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+          <div class="flex flex-col gap-1">
+            <label for="tier-price" class="font-label text-label-md text-on-surface">السعر (ج.م)</label>
+            <input
+              id="tier-price"
+              type="number"
+              min="1"
+              formControlName="priceEgp"
+              class="rounded-sm border border-outline-variant bg-surface-card px-3 py-2.5 font-mono text-mono-md focus:border-sapphire focus:outline-none focus:ring-2 focus:ring-sapphire/20 tabular-nums"
+            />
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <label for="tier-welcome" class="font-label text-label-md text-on-surface">النقاط الترحيبية الفورية</label>
+            <input
+              id="tier-welcome"
+              type="number"
+              min="0"
+              formControlName="welcomePoints"
+              class="rounded-sm border border-outline-variant bg-surface-card px-3 py-2.5 font-mono text-mono-md focus:border-sapphire focus:outline-none focus:ring-2 focus:ring-sapphire/20 tabular-nums"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+          <div class="flex flex-col gap-1">
+            <label for="tier-daily" class="font-label text-label-md text-on-surface">العائد اليومي (نقاط/يوم)</label>
+            <input
+              id="tier-daily"
+              type="number"
+              min="0"
+              formControlName="dailyYieldPoints"
+              class="rounded-sm border border-outline-variant bg-surface-card px-3 py-2.5 font-mono text-mono-md focus:border-sapphire focus:outline-none focus:ring-2 focus:ring-sapphire/20 tabular-nums"
+            />
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <label for="tier-av" class="font-label text-label-md text-on-surface">النوع المتاح</label>
+            <select
+              id="tier-av"
+              formControlName="availability"
+              class="rounded-sm border border-outline-variant bg-surface-card px-3 py-2.5 font-body text-body-md focus:border-sapphire focus:outline-none focus:ring-2 focus:ring-sapphire/20"
+            >
+              <option value="OnlineOnly">أونلاين فقط (رقمي)</option>
+              <option value="OfflineOnly">أوفلاين فقط (كارت خدش ورقي)</option>
+              <option value="Both">متاح للاثنين</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="inline-flex items-center gap-2 cursor-pointer">
+          <input
+            type="checkbox"
+            formControlName="isActive"
+            class="w-4 h-4 rounded border-outline-variant text-sapphire accent-sapphire focus:ring-sapphire"
+          />
+          <span class="font-label text-label-md text-on-surface">نشط وظاهر للعملاء</span>
+        </label>
+
+        <button
+          type="submit"
+          [disabled]="isSaving()"
+          class="w-full py-3 rounded-sm bg-sapphire text-white font-label text-label-lg hover:bg-sapphire-light disabled:opacity-60 flex items-center justify-center gap-2"
+        >
+          @if (isSaving()) {
+            <app-loading-spinner size="sm" tone="light" />
+            <span>جاري الحفظ...</span>
+          } @else {
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">save</span>
+            <span>{{ editingTierId() ? 'تحديث الفئة' : 'حفظ الفئة' }}</span>
+          }
+        </button>
+      </form>
+    </section>
+
+    <!-- Card Tiers Table -->
+    <section class="lg:col-span-7 slp-card overflow-hidden">
+      @if (isLoading()) {
+        <div class="p-6 flex flex-col gap-3 animate-pulse">
+          <div class="h-10 rounded bg-pearl"></div>
+          <div class="h-12 rounded bg-outline-variant/30"></div>
+        </div>
+      } @else if (tiers().length > 0) {
+        <div class="overflow-x-auto">
+          <table class="w-full text-right border-collapse">
+            <thead class="bg-surface-subtle border-b border-outline-variant">
+              <tr>
+                <th scope="col" class="px-gutter-md py-3.5 font-label text-label-md text-on-surface-variant">الفئة</th>
+                <th scope="col" class="px-gutter-md py-3.5 font-label text-label-md text-on-surface-variant">السعر</th>
+                <th scope="col" class="px-gutter-md py-3.5 font-label text-label-md text-on-surface-variant">الترحيبي / اليومي</th>
+                <th scope="col" class="px-gutter-md py-3.5 font-label text-label-md text-on-surface-variant">النوع</th>
+                <th scope="col" class="px-gutter-md py-3.5 font-label text-label-md text-on-surface-variant">الحالة</th>
+                <th scope="col" class="px-gutter-md py-3.5 font-label text-label-md text-on-surface-variant">إجراءات</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-outline-variant">
+              @for (tier of tiers(); track tier.id) {
+                <tr class="hover:bg-surface-subtle">
+                  <td class="px-gutter-md py-3.5">
+                    <p class="font-title text-title-md text-sapphire">{{ tier.name }}</p>
+                    <p class="font-label text-label-sm text-on-surface-variant tabular-nums">
+                      دفعات أوفلاين مولدة: {{ tier.generatedOfflineCount }}
+                    </p>
+                  </td>
+                  <td class="px-gutter-md py-3.5 font-label text-label-md tabular-nums">
+                    {{ tier.priceEgp | number }} ج.م
+                  </td>
+                  <td class="px-gutter-md py-3.5 font-label text-label-md tabular-nums">
+                    +{{ tier.welcomePoints | number }} / +{{ tier.dailyYieldPoints | number }} يومياً
+                  </td>
+                  <td class="px-gutter-md py-3.5 font-body text-body-md text-on-surface-variant">
+                    {{ availabilityLabel(tier.availability) }}
+                  </td>
+                  <td class="px-gutter-md py-3.5">
+                    <span
+                      class="px-2.5 py-1 rounded-full font-label text-label-md"
+                      [class]="
+                        tier.isActive
+                          ? 'bg-mint-container text-on-mint-container'
+                          : 'bg-coral-container text-on-coral-container'
+                      "
+                    >
+                      {{ tier.isActive ? 'نشط' : 'مخفي' }}
+                    </span>
+                  </td>
+                  <td class="px-gutter-md py-3.5">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        (click)="startEdit(tier)"
+                        class="font-label text-label-sm text-sapphire hover:underline"
+                      >
+                        تعديل
+                      </button>
+                      <button
+                        type="button"
+                        (click)="toggleStatus(tier)"
+                        class="font-label text-label-sm hover:underline"
+                        [class]="tier.isActive ? 'text-coral' : 'text-on-mint-container'"
+                      >
+                        {{ tier.isActive ? 'إخفاء' : 'تفعيل' }}
+                      </button>
+                      @if (tier.availability !== 'OnlineOnly') {
+                        <button
+                          type="button"
+                          (click)="openBatchModal(tier)"
+                          class="px-2.5 py-1 rounded-sm bg-sapphire-container text-sapphire font-label text-label-sm hover:bg-sapphire hover:text-white transition-colors"
+                        >
+                          توليد أكواد
+                        </button>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="py-12 px-6 flex flex-col items-center text-center gap-2 bg-pearl/50">
+          <span class="material-symbols-outlined text-[32px] text-sapphire/60" aria-hidden="true"
+            >credit_card</span
+          >
+          <h3 class="font-headline text-title-md text-sapphire">لا توجد فئات كروت مضافة بعد</h3>
+          <p class="font-body text-body-md text-on-surface-variant">
+            أضف أول فئة كارت لتظهر مباشرة للعملاء في صفحة شراء الكروت أو لتوليد أكواد خدش ورقية.
+          </p>
+        </div>
+      }
+    </section>
+  </div>
+</div>
+
+<!-- Offline Scratch Cards Batch Generator Modal -->
+@if (batchModalTier(); as tier) {
+  <div class="fixed inset-0 z-50 bg-sapphire/50 backdrop-blur-xs flex items-center justify-center p-gutter-md" role="dialog" aria-modal="true">
+    <div class="slp-card max-w-lg w-full p-gutter-xl flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between border-b border-outline-variant pb-3">
+        <h3 class="font-headline text-headline-md text-sapphire">
+          توليد دفعة كروت خدش — {{ tier.name }}
+        </h3>
+        <button type="button" (click)="closeBatchModal()" aria-label="إغلاق" class="w-8 h-8 rounded-full hover:bg-surface-subtle flex items-center justify-center">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <form [formGroup]="batchForm" (ngSubmit)="generateBatch()" class="flex items-end gap-3" novalidate>
+        <label class="flex flex-col gap-1 flex-1">
+          <span class="font-label text-label-md text-on-surface">عدد الكروت المطلوب توليدها</span>
+          <input
+            type="number"
+            min="1"
+            max="1000"
+            formControlName="quantity"
+            class="rounded-sm border border-outline-variant bg-surface-card px-3 py-2 font-mono text-mono-md focus:border-sapphire focus:outline-none focus:ring-2 focus:ring-sapphire/20"
+          />
+        </label>
+        <button
+          type="submit"
+          [disabled]="isGeneratingBatch()"
+          class="px-5 py-2.5 rounded-sm bg-sapphire text-white font-label text-label-md hover:bg-sapphire-light disabled:opacity-60 inline-flex items-center gap-2"
+        >
+          @if (isGeneratingBatch()) { <app-loading-spinner size="sm" tone="light" /> }
+          <span>توليد الأكواد</span>
+        </button>
+      </form>
+
+      @if (generatedBatch().length > 0) {
+        <div class="p-3 rounded-sm bg-mint-container border border-on-mint-container/25 flex items-center justify-between">
+          <span class="font-label text-label-md text-on-mint-container">
+            تم توليد {{ generatedBatch().length }} كارت جاهز للطباعة
+          </span>
+          <button
+            type="button"
+            (click)="exportBatchCsv()"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-sapphire text-white font-label text-label-sm hover:bg-sapphire-light"
+          >
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">download</span>
+            <span>تصدير CSV</span>
+          </button>
+        </div>
+      }
+    </div>
+  </div>
+}

@@ -1,0 +1,183 @@
+<div class="min-h-screen bg-pearl text-on-surface flex">
+  <!-- Desktop RTL Sidebar -->
+  <aside
+    class="hidden lg:flex w-64 shrink-0 bg-surface-card border-l border-outline-variant min-h-screen flex-col justify-between p-gutter-lg sticky top-0 h-screen"
+  >
+    <div class="flex flex-col gap-gutter-xl">
+      <!-- Brand Emblem -->
+      <a routerLink="/merchant/pos" class="flex items-center gap-3 focus:outline-none">
+        <div
+          class="w-10 h-10 rounded bg-sapphire text-white flex items-center justify-center font-mono text-mono-md font-bold relative shrink-0"
+        >
+          <span>S+</span>
+          <span
+            class="w-2.5 h-2.5 rounded-full bg-coral absolute -top-1 -left-1 border-2 border-surface-card"
+          ></span>
+        </div>
+        <div class="flex flex-col leading-tight">
+          <span class="font-headline text-title-md text-sapphire">ShopyLink Plus</span>
+          <span class="font-label text-label-md text-on-surface-variant">بوابة الشركات المتعاقدة</span>
+        </div>
+      </a>
+
+      <!-- Role-Based Navigation (NO Branch Management) -->
+      <nav aria-label="قائمة بوابة الشركات" class="flex flex-col gap-1.5">
+        @for (item of navItems(); track item.route) {
+          <a
+            [routerLink]="item.route"
+            routerLinkActive="bg-sapphire text-white hover:bg-sapphire hover:text-white shadow-xs"
+            [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
+            class="flex items-center gap-3 px-gutter-md py-3 rounded-md text-on-surface-variant hover:text-sapphire hover:bg-surface-subtle font-label text-label-lg transition-colors duration-state-change"
+          >
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">{{
+              item.icon
+            }}</span>
+            <span>{{ item.label }}</span>
+          </a>
+        }
+      </nav>
+    </div>
+
+    <!-- Bottom Branch / Organization Info Card -->
+    <div class="p-gutter-md rounded-md bg-surface-subtle border border-outline-variant flex flex-col gap-2">
+      <span
+        class="inline-flex items-center gap-1.5 self-start px-2.5 py-0.5 rounded-full bg-mint-container text-on-mint-container font-label text-label-md"
+      >
+        <span class="material-symbols-outlined text-[14px]" aria-hidden="true">verified</span>
+        <span>شريك معتمد</span>
+      </span>
+
+      @if (isBranchUser()) {
+        <p class="font-title text-title-md text-sapphire">
+          {{ user()?.merchantName || 'الشريك المتعاقد' }} —
+          {{ user()?.branchName || 'الفرع' }}
+        </p>
+        <p class="font-body text-body-md text-on-surface-variant tabular-nums">
+          معرف الفرع:
+          <span class="font-mono text-sapphire" dir="ltr">{{
+            user()?.branchCode || '—'
+          }}</span>
+        </p>
+      } @else {
+        <p class="font-title text-title-md text-sapphire">
+          {{ user()?.merchantName || 'إدارة الشركة الرئيسية' }}
+        </p>
+        <p class="font-body text-body-md text-on-surface-variant">إدارة الشركة الرئيسية</p>
+      }
+    </div>
+  </aside>
+
+  <!-- Mobile Sidebar Drawer -->
+  @if (mobileSidebarOpen()) {
+    <div
+      class="fixed inset-0 z-40 bg-sapphire/40 lg:hidden"
+      (click)="closeMobileSidebar()"
+      aria-hidden="true"
+    ></div>
+    <aside
+      class="fixed inset-y-0 right-0 z-50 w-72 bg-surface-card border-l border-outline-variant p-gutter-lg flex flex-col justify-between lg:hidden shadow-xl"
+    >
+      <div class="flex flex-col gap-gutter-lg">
+        <div class="flex items-center justify-between">
+          <span class="font-headline text-title-lg text-sapphire">بوابة الشركات</span>
+          <button
+            type="button"
+            (click)="closeMobileSidebar()"
+            aria-label="إغلاق القائمة"
+            class="w-9 h-9 rounded-full hover:bg-surface-subtle flex items-center justify-center text-on-surface-variant"
+          >
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <nav aria-label="قائمة بوابة الشركات للهاتف" class="flex flex-col gap-1.5">
+          @for (item of navItems(); track item.route) {
+            <a
+              [routerLink]="item.route"
+              (click)="closeMobileSidebar()"
+              routerLinkActive="bg-sapphire text-white"
+              [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
+              class="flex items-center gap-3 px-gutter-md py-3 rounded-md text-on-surface-variant hover:text-sapphire hover:bg-surface-subtle font-label text-label-lg transition-colors"
+            >
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">{{
+                item.icon
+              }}</span>
+              <span>{{ item.label }}</span>
+            </a>
+          }
+        </nav>
+      </div>
+
+      <button
+        type="button"
+        (click)="onLogout()"
+        class="w-full py-2.5 rounded-sm bg-coral text-white font-label text-label-md hover:bg-coral-hover flex items-center justify-center gap-2"
+      >
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+        <span>تسجيل الخروج</span>
+      </button>
+    </aside>
+  }
+
+  <!-- Main Workspace Column -->
+  <div class="flex-1 flex flex-col min-w-0">
+    <!-- Clean Top Bar (NO Portal Switcher Buttons) -->
+    <header class="sticky top-0 z-30 bg-surface-card/95 backdrop-blur-md border-b border-outline-variant">
+      <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-gutter-xl h-[72px] flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <button
+            type="button"
+            (click)="toggleMobileSidebar()"
+            aria-label="فتح القائمة"
+            class="lg:hidden w-10 h-10 rounded-full bg-pearl border border-outline-variant flex items-center justify-center text-sapphire"
+          >
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">menu</span>
+          </button>
+
+          <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sapphire-container text-sapphire font-label text-label-md">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">
+              {{ isBranchUser() ? 'store' : 'business' }}
+            </span>
+            <span>{{ roleBadgeLabel() }}</span>
+          </span>
+        </div>
+
+        <!-- Real Authenticated User Profile Pill + Logout -->
+        <div class="flex items-center gap-2.5 sm:gap-3 shrink-0">
+          <div
+            class="flex items-center gap-2.5 pr-1.5 pl-3 py-1 rounded-full bg-pearl border border-outline-variant"
+          >
+            <div
+              class="w-8 h-8 rounded-full bg-sapphire text-white flex items-center justify-center font-label text-label-md font-bold shrink-0"
+            >
+              {{ userInitials() }}
+            </div>
+            <div class="hidden sm:flex flex-col leading-tight">
+              <span class="font-label text-label-md text-sapphire truncate max-w-[160px]">
+                {{ user()?.merchantName || user()?.fullName }}
+              </span>
+              <span class="font-label text-label-sm text-on-surface-variant">
+                {{ isBranchUser() ? (user()?.branchName || user()?.fullName) : roleBadgeLabel() }}
+              </span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            (click)="onLogout()"
+            title="تسجيل الخروج"
+            aria-label="تسجيل الخروج"
+            class="w-10 h-10 rounded-full bg-pearl border border-outline-variant flex items-center justify-center text-on-surface-variant hover:text-coral hover:border-coral transition-colors duration-state-change"
+          >
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">logout</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Page Outlet -->
+    <main class="max-w-[1280px] w-full mx-auto px-4 sm:px-6 lg:px-gutter-xl py-6 sm:py-gutter-xl flex-1">
+      <router-outlet />
+    </main>
+  </div>
+</div>

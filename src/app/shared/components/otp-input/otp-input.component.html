@@ -1,0 +1,32 @@
+<div
+  class="flex items-center justify-center gap-2 sm:gap-3"
+  dir="ltr"
+  role="group"
+  aria-label="رمز التحقق المكون من 6 أرقام"
+>
+  @for (digit of digits(); track $index) {
+    <input
+      #otpBox
+      type="text"
+      inputmode="numeric"
+      maxlength="6"
+      autocomplete="one-time-code"
+      [value]="digit"
+      [disabled]="isDisabled()"
+      (input)="onInput($index, $event)"
+      (keydown)="onKeyDown($index, $event)"
+      (paste)="onPaste($index, $event)"
+      (focus)="onFocus($index, $event)"
+      (blur)="onBlur()"
+      [attr.aria-label]="'الرقم ' + ($index + 1)"
+      class="w-11 h-12 sm:w-12 sm:h-14 text-center font-mono text-headline-md font-bold rounded-sm border bg-surface-card text-sapphire transition-all duration-state-change focus:outline-none tabular-nums"
+      [class.border-error]="hasError()"
+      [class.bg-error-container/40]="hasError()"
+      [class.border-sapphire]="!hasError() && activeIndex() === $index"
+      [class.ring-2]="!hasError() && activeIndex() === $index"
+      [class.ring-sapphire/20]="!hasError() && activeIndex() === $index"
+      [class.border-outline-variant]="!hasError() && activeIndex() !== $index"
+      [class.opacity-60]="isDisabled()"
+    />
+  }
+</div>

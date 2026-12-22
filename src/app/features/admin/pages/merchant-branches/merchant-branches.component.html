@@ -1,0 +1,225 @@
+<div class="flex flex-col gap-gutter-lg">
+  <!-- Header -->
+  <header class="flex flex-wrap items-center justify-between gap-gutter-md">
+    <div class="flex flex-col gap-1">
+      <a
+        routerLink="/admin/merchants"
+        class="inline-flex items-center gap-1.5 font-label text-label-md text-coral hover:underline self-start mb-1"
+      >
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
+        <span>العودة للشركات</span>
+      </a>
+      <h1 class="font-headline text-headline-lg text-sapphire">
+        فروع {{ merchant()?.name || 'الشركة' }}
+      </h1>
+      <p class="font-body text-body-md text-on-surface-variant">
+        إدارة حسابات الكاشير والفروع التابعة لهذه الشركة وتحديث حالتها أو كلمات المرور.
+      </p>
+    </div>
+
+    <a
+      [routerLink]="['/admin/merchants', merchantId(), 'branches', 'new']"
+      class="inline-flex items-center justify-center gap-2 px-gutter-lg py-3 rounded-sm bg-coral text-white font-label text-label-lg hover:bg-coral-hover transition-colors shadow-card"
+    >
+      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+      <span>+ إضافة فرع جديد</span>
+    </a>
+  </header>
+
+  <!-- Parent Merchant Summary Bar -->
+  <section class="slp-card p-gutter-lg grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter-md">
+    <div class="flex flex-col gap-0.5">
+      <span class="font-label text-label-sm text-on-surface-variant">التصنيف</span>
+      <span class="font-title text-title-md text-sapphire">
+        {{ categoryLabel(merchant()?.category) }}
+      </span>
+    </div>
+    <div class="flex flex-col gap-0.5">
+      <span class="font-label text-label-sm text-on-surface-variant">نسبة عمولة المنصة</span>
+      <span class="font-mono text-title-md text-sapphire tabular-nums">
+        {{ merchant()?.commissionRate ?? 0 | number: '1.1-1' }}%
+      </span>
+    </div>
+    <div class="flex flex-col gap-0.5">
+      <span class="font-label text-label-sm text-on-surface-variant">الحساب البنكي / IBAN</span>
+      <span class="font-mono text-mono-sm text-on-surface tabular-nums truncate" dir="ltr">
+        {{ merchant()?.bankDetails || '—' }}
+      </span>
+    </div>
+    <div class="flex flex-col gap-0.5">
+      <span class="font-label text-label-sm text-on-surface-variant">الفروع النشطة</span>
+      <span class="font-headline text-title-lg text-coral tabular-nums">
+        {{ activeBranchesCount() }} من {{ branches().length }}
+      </span>
+    </div>
+  </section>
+
+  <!-- Full-Width Branches Table -->
+  <section aria-label="جدول فروع الشركة" class="slp-card overflow-hidden">
+    @if (isLoading()) {
+      <div class="p-6 flex flex-col gap-3 animate-pulse">
+        <div class="h-10 rounded bg-pearl"></div>
+        <div class="h-12 rounded bg-outline-variant/30"></div>
+        <div class="h-12 rounded bg-outline-variant/20"></div>
+      </div>
+    } @else if (branches().length > 0) {
+      <div class="w-full overflow-x-auto">
+        <table class="w-full text-right border-collapse">
+          <thead class="bg-surface-subtle border-b border-outline-variant">
+            <tr>
+              <th scope="col" class="px-gutter-md py-3 font-label text-label-md text-on-surface-variant">كود الفرع</th>
+              <th scope="col" class="px-gutter-md py-3 font-label text-label-md text-on-surface-variant">اسم الفرع</th>
+              <th scope="col" class="px-gutter-md py-3 font-label text-label-md text-on-surface-variant">المدينة / المحافظة</th>
+              <th scope="col" class="px-gutter-md py-3 font-label text-label-md text-on-surface-variant">إيميل الدخول</th>
+              <th scope="col" class="px-gutter-md py-3 font-label text-label-md text-on-surface-variant">الحالة</th>
+              <th scope="col" class="px-gutter-md py-3 font-label text-label-md text-on-surface-variant">الإجراءات</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-outline-variant">
+            @for (br of branches(); track br.id) {
+              <tr class="hover:bg-surface-subtle transition-colors">
+                <td class="px-gutter-md py-3.5 font-mono text-mono-sm text-sapphire tabular-nums" dir="ltr">
+                  {{ br.branchCode }}
+                </td>
+                <td class="px-gutter-md py-3.5 font-title text-title-md text-on-surface">
+                  {{ br.branchName }}
+                </td>
+                <td class="px-gutter-md py-3.5 font-body text-body-md text-on-surface-variant">
+                  {{ br.city }}
+                </td>
+                <td class="px-gutter-md py-3.5 font-mono text-mono-sm text-on-surface-variant" dir="ltr">
+                  {{ br.loginEmail }}
+                </td>
+                <td class="px-gutter-md py-3.5">
+                  <span
+                    class="px-2.5 py-1 rounded-full font-label text-label-md"
+                    [class]="
+                      br.isActive
+                        ? 'bg-mint-container text-on-mint-container'
+                        : 'bg-amber-container text-on-amber-container'
+                    "
+                  >
+                    {{ br.isActive ? 'نشط' : 'معطل' }}
+                  </span>
+                </td>
+                <td class="px-gutter-md py-3.5">
+                  <div class="flex items-center gap-2">
+                    <button
+                      type="button"
+                      (click)="toggleStatus(br)"
+                      class="px-3 py-1.5 rounded-sm font-label text-label-sm transition-colors whitespace-nowrap"
+                      [class]="
+                        br.isActive
+                          ? 'bg-error-container text-on-error-container hover:bg-error hover:text-white'
+                          : 'bg-mint-container text-on-mint-container hover:bg-on-mint-container hover:text-white'
+                      "
+                    >
+                      {{ br.isActive ? 'تعطيل' : 'تفعيل' }}
+                    </button>
+                    <button
+                      type="button"
+                      (click)="openResetPasswordModal(br)"
+                      class="px-3 py-1.5 rounded-sm border border-outline-variant text-sapphire font-label text-label-sm hover:bg-surface-subtle whitespace-nowrap"
+                    >
+                      إعادة تعيين كلمة المرور
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <div class="py-14 px-6 flex flex-col items-center text-center gap-3 bg-pearl/50">
+        <div class="w-14 h-14 rounded-full bg-sapphire-container text-sapphire flex items-center justify-center">
+          <span class="material-symbols-outlined text-[28px]" aria-hidden="true">store</span>
+        </div>
+        <h2 class="font-headline text-title-md text-sapphire">لا توجد فروع مضافة لهذه الشركة بعد</h2>
+        <p class="font-body text-body-md text-on-surface-variant max-w-md">
+          أنشئ أول فرع مع حساب دخول الكاشير (`BranchUser`) لبدء قبول وخصم القسائم.
+        </p>
+        <a
+          [routerLink]="['/admin/merchants', merchantId(), 'branches', 'new']"
+          class="mt-1 inline-flex items-center gap-2 px-5 py-2.5 rounded-sm bg-coral text-white font-label text-label-md hover:bg-coral-hover"
+        >
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+          <span>+ إضافة فرع جديد</span>
+        </a>
+      </div>
+    }
+  </section>
+</div>
+
+<!-- Reset Branch Password Modal -->
+@if (resetPasswordTarget(); as target) {
+  <div
+    class="fixed inset-0 z-50 bg-sapphire/50 backdrop-blur-xs flex items-center justify-center p-gutter-md"
+    role="dialog"
+    aria-modal="true"
+  >
+    <form
+      [formGroup]="resetPasswordForm"
+      (ngSubmit)="submitResetPassword()"
+      class="slp-card max-w-md w-full p-gutter-xl flex flex-col gap-gutter-md"
+      novalidate
+    >
+      <div class="flex items-center justify-between border-b border-outline-variant pb-3">
+        <h3 class="font-headline text-title-lg text-sapphire">
+          إعادة تعيين كلمة مرور {{ target.branchName }}
+        </h3>
+        <button
+          type="button"
+          (click)="closeResetPasswordModal()"
+          aria-label="إغلاق"
+          class="w-8 h-8 rounded-full hover:bg-surface-subtle flex items-center justify-center text-on-surface-variant"
+        >
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <p class="font-body text-body-md text-on-surface-variant">
+        حساب الدخول:
+        <span class="font-mono text-sapphire" dir="ltr">{{ target.loginEmail }}</span>
+      </p>
+
+      <div class="flex flex-col gap-1">
+        <label for="reset-br-pw" class="font-label text-label-md text-on-surface">
+          كلمة المرور الجديدة
+        </label>
+        <input
+          id="reset-br-pw"
+          type="password"
+          formControlName="newPassword"
+          placeholder="8 أحرف على الأقل"
+          class="rounded-sm border border-outline-variant bg-surface-card px-3 py-2.5 font-mono text-mono-sm focus:border-sapphire focus:outline-none focus:ring-2 focus:ring-sapphire/20"
+        />
+        <app-form-error
+          [control]="resetPasswordForm.controls.newPassword"
+          fieldLabel="كلمة المرور الجديدة"
+          [submitted]="resetSubmitted()"
+        />
+      </div>
+
+      <div class="flex justify-end gap-2 pt-1">
+        <button
+          type="button"
+          (click)="closeResetPasswordModal()"
+          class="px-4 py-2 rounded-sm border border-outline-variant font-label text-label-md text-on-surface-variant"
+        >
+          إلغاء
+        </button>
+        <button
+          type="submit"
+          [disabled]="isSaving()"
+          class="px-5 py-2 rounded-sm bg-coral text-white font-label text-label-md hover:bg-coral-hover inline-flex items-center gap-2"
+        >
+          @if (isSaving()) {
+            <app-loading-spinner size="sm" tone="light" />
+          }
+          <span>حفظ كلمة المرور</span>
+        </button>
+      </div>
+    </form>
+  </div>
+}

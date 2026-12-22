@@ -1,0 +1,77 @@
+/**
+ * ShopyLink Plus — Sapphire, Coral & Pearl Design Tokens
+ * Global CSS Custom Properties & Base RTL Styles
+ */
+:root {
+  /* Brand Colors */
+  --slp-sapphire: #0F2537;
+  --slp-sapphire-light: #16344D;
+  --slp-sapphire-container: #EBF1FF;
+  --slp-on-sapphire-container: #0F2537;
+
+  --slp-coral: #C8372D;
+  --slp-coral-hover: #D9483B;
+  --slp-coral-container: #FEF2F2;
+  --slp-on-coral-container: #B91C1C;
+
+  /* Surfaces & Backgrounds */
+  --slp-pearl: #F7F9FC;
+  --slp-surface-card: #FFFFFF;
+  --slp-surface-subtle: #F8FAFC;
+
+  /* Text & Borders */
+  --slp-on-surface: #0F172A;
+  --slp-on-surface-variant: #637289;
+  --slp-outline: #94A3B8;
+  --slp-border: #E2E8F0;
+
+  /* Semantic Feedback */
+  --slp-mint-container: #ECFDF5;
+  --slp-on-mint-container: #047857;
+  --slp-amber-container: #FFFBEB;
+  --slp-on-amber-container: #B45309;
+  --slp-error: #B91C1C;
+  --slp-error-container: #FEF2F2;
+  --slp-on-error-container: #93000A;
+
+  /* Shape & Elevation */
+  --slp-radius-sm: 8px;
+  --slp-radius-md: 12px;
+  --slp-radius-card: 16px;
+  --slp-radius-lg: 20px;
+  --slp-shadow-card: 0 4px 20px -2px rgba(15, 37, 55, 0.06), 0 1px 3px rgba(15, 37, 55, 0.04);
+
+  /* Typography */
+  --slp-font-sans: 'Cairo', system-ui, -apple-system, sans-serif;
+  --slp-font-mono: 'JetBrains Mono', monospace;
+}
+
+html,
+body {
+  direction: rtl;
+  font-family: var(--slp-font-sans);
+  background-color: var(--slp-pearl);
+  color: var(--slp-on-surface);
+  margin: 0;
+  padding: 0;
+}
+
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+  font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+}
+
+.slp-card {
+  background-color: var(--slp-surface-card);
+  border: 1px solid var(--slp-border);
+  border-radius: var(--slp-radius-card);
+  box-shadow: var(--slp-shadow-card);
+}

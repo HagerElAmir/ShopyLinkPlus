@@ -1,0 +1,242 @@
+<div class="flex flex-col gap-gutter-lg">
+  <!-- Clean Page Header (Customer-Only Registration, No Role Switcher Badge) -->
+  <div class="flex items-center justify-between gap-gutter-md border-b border-outline-variant pb-gutter-md">
+    <div class="inline-flex items-center gap-2">
+      <span class="w-2.5 h-2.5 rounded-full bg-coral"></span>
+      <span class="font-headline text-title-lg text-on-surface">إنشاء حساب جديد</span>
+    </div>
+  </div>
+
+  <!-- Customer Sign Up Form -->
+  <form
+    [formGroup]="registerForm"
+    (ngSubmit)="onSubmit()"
+    class="flex flex-col gap-gutter-md"
+    novalidate
+  >
+    <div>
+      <h2 class="font-headline text-headline-md text-on-surface">أنشئ حسابك وابدأ جمع النقاط</h2>
+      <p class="font-body text-body-md text-on-surface-variant">
+        أدخل بياناتك الأساسية لإنشاء محفظة العميل الخاصة بك وتأكيد بريدك الإلكتروني.
+      </p>
+    </div>
+
+    @if (errorMessage(); as error) {
+      <div
+        class="flex items-start gap-2.5 p-3 rounded-sm border border-error/25 bg-error-container text-on-error-container"
+        role="alert"
+      >
+        <span class="material-symbols-outlined text-[20px] shrink-0 mt-0.5" aria-hidden="true"
+          >error</span
+        >
+        <p class="font-body text-body-md">{{ error }}</p>
+      </div>
+    }
+
+    <!-- Full Name & Egyptian Phone -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+      <div class="flex flex-col gap-gutter-xs">
+        <label for="register-full-name" class="font-label text-label-md text-on-surface">
+          الاسم الكامل
+        </label>
+        <input
+          id="register-full-name"
+          type="text"
+          formControlName="fullName"
+          autocomplete="name"
+          placeholder="عمر الشريف"
+          class="w-full rounded-sm border border-outline-variant bg-surface-card px-gutter-md py-2.5 font-body text-body-md text-on-surface placeholder:text-outline focus:border-sapphire focus:outline-none focus:ring-2 focus:ring-sapphire/20 transition-colors duration-state-change"
+          [class.border-error]="
+            registerForm.controls.fullName.invalid &&
+            (registerForm.controls.fullName.touched || submitted())
+          "
+        />
+        <app-form-error
+          [control]="registerForm.controls.fullName"
+          fieldLabel="الاسم الكامل"
+          [submitted]="submitted()"
+        />
+      </div>
+
+      <div class="flex flex-col gap-gutter-xs">
+        <label for="register-phone" class="font-label text-label-md text-on-surface">
+          رقم الموبايل المصري
+        </label>
+        <input
+          id="register-phone"
+          type="tel"
+          inputmode="numeric"
+          maxlength="11"
+          dir="ltr"
+          formControlName="phoneNumber"
+          autocomplete="tel"
+          placeholder="01xxxxxxxxx"
+          class="w-full rounded-sm border border-outline-variant bg-surface-card px-gutter-md py-2.5 font-mono text-mono-md text-on-surface text-right placeholder:text-outline focus:border-sapphire focus:outline-none focus:ring-2 focus:ring-sapphire/20 tabular-nums transition-colors duration-state-change"
+          [class.border-error]="
+            registerForm.controls.phoneNumber.invalid &&
+            (registerForm.controls.phoneNumber.touched || submitted())
+          "
+        />
+        <app-form-error
+          [control]="registerForm.controls.phoneNumber"
+          fieldLabel="رقم الموبايل المصري"
+          [submitted]="submitted()"
+        />
+      </div>
+    </div>
+
+    <!-- Email -->
+    <div class="flex flex-col gap-gutter-xs">
+      <label for="register-email" class="font-label text-label-md text-on-surface">
+        البريد الإلكتروني
+      </label>
+      <input
+        id="register-email"
+        type="email"
+        dir="ltr"
+        formControlName="email"
+        autocomplete="email"
+        placeholder="omar@example.com"
+        class="w-full rounded-sm border border-outline-variant bg-surface-card px-gutter-md py-2.5 font-body text-body-md text-on-surface text-right placeholder:text-outline focus:border-sapphire focus:outline-none focus:ring-2 focus:ring-sapphire/20 transition-colors duration-state-change"
+        [class.border-error]="
+          registerForm.controls.email.invalid &&
+          (registerForm.controls.email.touched || submitted())
+        "
+      />
+      <app-form-error
+        [control]="registerForm.controls.email"
+        fieldLabel="البريد الإلكتروني"
+        [submitted]="submitted()"
+      />
+    </div>
+
+    <!-- Password & Confirm Password -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+      <div class="flex flex-col gap-gutter-xs">
+        <label for="register-password" class="font-label text-label-md text-on-surface">
+          كلمة المرور
+        </label>
+        <div class="relative flex items-center">
+          <input
+            id="register-password"
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="password"
+            autocomplete="new-password"
+            placeholder="8 أحرف على الأقل"
+            class="w-full rounded-sm border border-outline-variant bg-surface-card pr-gutter-md pl-10 py-2.5 font-body text-body-md text-on-surface placeholder:text-outline focus:border-sapphire focus:outline-none focus:ring-2 focus:ring-sapphire/20 transition-colors duration-state-change"
+            [class.border-error]="
+              registerForm.controls.password.invalid &&
+              (registerForm.controls.password.touched || submitted())
+            "
+          />
+          <button
+            type="button"
+            (click)="togglePasswordVisibility()"
+            class="absolute left-3 text-on-surface-variant hover:text-sapphire transition-colors p-0.5 rounded focus:outline-none"
+            [attr.aria-label]="showPassword() ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'"
+          >
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">
+              {{ showPassword() ? 'visibility_off' : 'visibility' }}
+            </span>
+          </button>
+        </div>
+        <app-form-error
+          [control]="registerForm.controls.password"
+          fieldLabel="كلمة المرور"
+          [submitted]="submitted()"
+        />
+      </div>
+
+      <div class="flex flex-col gap-gutter-xs">
+        <label for="register-confirm-password" class="font-label text-label-md text-on-surface">
+          تأكيد كلمة المرور
+        </label>
+        <div class="relative flex items-center">
+          <input
+            id="register-confirm-password"
+            [type]="showConfirmPassword() ? 'text' : 'password'"
+            formControlName="confirmPassword"
+            autocomplete="new-password"
+            placeholder="أعد إدخال كلمة المرور"
+            class="w-full rounded-sm border border-outline-variant bg-surface-card pr-gutter-md pl-10 py-2.5 font-body text-body-md text-on-surface placeholder:text-outline focus:border-sapphire focus:outline-none focus:ring-2 focus:ring-sapphire/20 transition-colors duration-state-change"
+            [class.border-error]="
+              registerForm.controls.confirmPassword.invalid &&
+              (registerForm.controls.confirmPassword.touched || submitted())
+            "
+          />
+          <button
+            type="button"
+            (click)="toggleConfirmPasswordVisibility()"
+            class="absolute left-3 text-on-surface-variant hover:text-sapphire transition-colors p-0.5 rounded focus:outline-none"
+            [attr.aria-label]="
+              showConfirmPassword() ? 'إخفاء تأكيد كلمة المرور' : 'إظهار تأكيد كلمة المرور'
+            "
+          >
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">
+              {{ showConfirmPassword() ? 'visibility_off' : 'visibility' }}
+            </span>
+          </button>
+        </div>
+        <app-form-error
+          [control]="registerForm.controls.confirmPassword"
+          fieldLabel="تأكيد كلمة المرور"
+          [submitted]="submitted()"
+        />
+      </div>
+    </div>
+
+    <p class="font-label text-label-sm text-on-surface-variant -mt-1">
+      يجب أن تتكون كلمة المرور من 8 أحرف على الأقل وتحتوي على حرف كبير وحرف صغير ورقم.
+    </p>
+
+    <!-- Terms & Privacy Checkbox -->
+    <div class="flex flex-col gap-1">
+      <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+        <input
+          type="checkbox"
+          formControlName="acceptTerms"
+          class="w-4 h-4 rounded border-outline-variant text-sapphire accent-sapphire focus:ring-sapphire"
+        />
+        <span class="font-body text-body-md text-on-surface-variant">
+          أوافق على
+          <a href="javascript:void(0)" class="text-sapphire font-label hover:underline"
+            >الشروط والأحكام</a
+          >
+          وسياسة الخصوصية
+        </span>
+      </label>
+      <app-form-error
+        [control]="registerForm.controls.acceptTerms"
+        fieldLabel="الموافقة على الشروط والأحكام"
+        [submitted]="submitted()"
+        [customMessages]="{ required: 'يجب الموافقة على الشروط والأحكام وسياسة الخصوصية للمتابعة' }"
+      />
+    </div>
+
+    <!-- Coral Red Primary CTA -->
+    <button
+      type="submit"
+      [disabled]="isLoading()"
+      class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3.5 rounded-sm bg-coral text-white font-label text-label-lg hover:bg-coral-hover disabled:opacity-65 disabled:cursor-not-allowed transition-colors duration-state-change mt-1"
+    >
+      @if (isLoading()) {
+        <app-loading-spinner size="sm" tone="light" />
+        <span>جاري إنشاء الحساب...</span>
+      } @else {
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">person_add</span>
+        <span>إنشاء الحساب وتفعيل المحفظة</span>
+      }
+    </button>
+
+    <!-- Back to Login -->
+    <div class="pt-gutter-sm border-t border-outline-variant flex items-center justify-center gap-2">
+      <span class="font-body text-body-md text-on-surface-variant">لديك حساب بالفعل؟</span>
+      <a
+        routerLink="/auth/login"
+        class="font-label text-label-lg text-sapphire hover:underline"
+      >
+        تسجيل الدخول
+      </a>
+    </div>
+  </form>
+</div>

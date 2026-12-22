@@ -1,0 +1,11 @@
+@if (errorMessage(); as message) {
+  <p
+    class="mt-1 flex items-start gap-1.5 font-label text-label-md text-error leading-snug"
+    role="alert"
+  >
+    <span class="material-symbols-outlined text-[15px] mt-0.5 shrink-0" aria-hidden="true"
+      >error</span
+    >
+    <span>{{ message }}</span>
+  </p>
+}

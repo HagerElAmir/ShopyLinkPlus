@@ -1,0 +1,25 @@
+<header class="max-w-[1440px] w-full mx-auto flex items-center justify-between gap-gutter-md">
+  <a [routerLink]="homeRoute()" class="flex items-center gap-3 group focus:outline-none">
+    <div
+      class="w-10 h-10 rounded bg-sapphire text-white flex items-center justify-center font-mono text-mono-md font-bold relative shadow-sm transition-transform duration-state-change group-hover:scale-[1.02]"
+    >
+      <span>+S</span>
+      <span
+        class="w-2.5 h-2.5 rounded-full bg-coral absolute -top-1 -left-1 border-2 border-pearl"
+      ></span>
+    </div>
+    <div>
+      <p class="font-headline text-title-lg text-on-surface leading-tight">ShopyLink Plus</p>
+      <p class="font-label text-label-md text-on-surface-variant">إصدار الياقوت والمرجان</p>
+    </div>
+  </a>
+
+  <div class="flex items-center gap-gutter-sm">
+    <span
+      class="px-3 py-1.5 rounded-full bg-surface-card border border-outline-variant font-label text-label-md text-on-surface-variant shadow-2xs"
+    >
+      الدعم الفني:
+      <span class="font-mono tabular-nums text-sapphire" dir="ltr">{{ supportNumber() }}</span>
+    </span>
+  </div>
+</header>

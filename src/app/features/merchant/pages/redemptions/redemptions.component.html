@@ -1,0 +1,205 @@
+<div class="flex flex-col gap-gutter-lg">
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <h1 class="font-headline text-headline-lg text-sapphire">سجل الخصومات</h1>
+      <p class="font-body text-body-md text-on-surface-variant">
+        أرشيف شامل لجميع القسائم المخصومة مع تفاصيل العمولة وصافي المستحق وحالة التسوية.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      (click)="exportCsv()"
+      [disabled]="redemptions().length === 0"
+      class="inline-flex items-center gap-2 px-5 py-2.5 rounded-sm bg-sapphire text-white font-label text-label-md hover:bg-sapphire-light disabled:opacity-50 self-start"
+    >
+      <span class="material-symbols-outlined text-[18px]" aria-hidden="true">download</span>
+      <span>تصدير CSV</span>
+    </button>
+  </div>
+
+  <!-- Filter Bar -->
+  <section class="slp-card p-gutter-lg grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-gutter-md items-end">
+    <label class="flex flex-col gap-1">
+      <span class="font-label text-label-md text-on-surface">كود القسيمة</span>
+      <input
+        type="text"
+        dir="ltr"
+        [ngModel]="voucherCode()"
+        (ngModelChange)="voucherCode.set($event)"
+        placeholder="VCH-..."
+        class="rounded-sm border border-outline-variant bg-surface-card px-3 py-2 font-mono text-mono-sm text-right focus:border-sapphire focus:outline-none focus:ring-2 focus:ring-sapphire/20"
+      />
+    </label>
+
+    <label class="flex flex-col gap-1">
+      <span class="font-label text-label-md text-on-surface">من تاريخ</span>
+      <input
+        type="date"
+        [ngModel]="dateFrom()"
+        (ngModelChange)="dateFrom.set($event)"
+        class="rounded-sm border border-outline-variant bg-surface-card px-3 py-2 font-body text-body-md focus:border-sapphire focus:outline-none focus:ring-2 focus:ring-sapphire/20"
+      />
+    </label>
+
+    <label class="flex flex-col gap-1">
+      <span class="font-label text-label-md text-on-surface">إلى تاريخ</span>
+      <input
+        type="date"
+        [ngModel]="dateTo()"
+        (ngModelChange)="dateTo.set($event)"
+        class="rounded-sm border border-outline-variant bg-surface-card px-3 py-2 font-body text-body-md focus:border-sapphire focus:outline-none focus:ring-2 focus:ring-sapphire/20"
+      />
+    </label>
+
+    <label class="flex flex-col gap-1">
+      <span class="font-label text-label-md text-on-surface">حالة التسوية</span>
+      <select
+        [ngModel]="settlementStatus()"
+        (ngModelChange)="settlementStatus.set($event)"
+        class="rounded-sm border border-outline-variant bg-surface-card px-3 py-2 font-body text-body-md focus:border-sapphire focus:outline-none focus:ring-2 focus:ring-sapphire/20"
+      >
+        <option value="">الكل</option>
+        <option value="PendingPayout">معلق للصرف</option>
+        <option value="InPayoutBatch">ضمن دفعة صرف</option>
+        <option value="Settled">تمت التسوية</option>
+        <option value="Reversed">ملغاة / معكوسة</option>
+      </select>
+    </label>
+
+    @if (isOwner()) {
+      <label class="flex flex-col gap-1">
+        <span class="font-label text-label-md text-on-surface">الفرع</span>
+        <select
+          [ngModel]="branchId()"
+          (ngModelChange)="branchId.set($event)"
+          class="rounded-sm border border-outline-variant bg-surface-card px-3 py-2 font-body text-body-md focus:border-sapphire focus:outline-none focus:ring-2 focus:ring-sapphire/20"
+        >
+          <option value="">جميع الفروع</option>
+          @for (br of branches(); track br.id) {
+            <option [value]="br.id">{{ br.branchName }} ({{ br.branchCode }})</option>
+          }
+        </select>
+      </label>
+    }
+
+    <div class="flex items-center gap-2 sm:col-span-2 lg:col-span-5 justify-end pt-1">
+      <button
+        type="button"
+        (click)="resetFilters()"
+        class="px-4 py-2 rounded-sm border border-outline-variant font-label text-label-md text-on-surface-variant hover:bg-surface-subtle"
+      >
+        إعادة ضبط
+      </button>
+      <button
+        type="button"
+        (click)="applyFilters(true)"
+        class="px-5 py-2 rounded-sm bg-coral text-white font-label text-label-md hover:bg-coral-hover"
+      >
+        تطبيق التصفية
+      </button>
+    </div>
+  </section>
+
+  <!-- Archive Table -->
+  <section class="slp-card overflow-hidden">
+    @if (isLoading()) {
+      <div class="p-6 flex flex-col gap-3 animate-pulse">
+        <div class="h-10 rounded bg-pearl"></div>
+        <div class="h-12 rounded bg-outline-variant/30"></div>
+        <div class="h-12 rounded bg-outline-variant/20"></div>
+      </div>
+    } @else if (redemptions().length > 0) {
+      <div class="overflow-x-auto">
+        <table class="w-full text-right border-collapse">
+          <thead class="bg-surface-subtle border-b border-outline-variant">
+            <tr>
+              <th scope="col" class="px-gutter-md py-3.5 font-label text-label-md text-on-surface-variant">كود القسيمة</th>
+              @if (isOwner()) {
+                <th scope="col" class="px-gutter-md py-3.5 font-label text-label-md text-on-surface-variant">الفرع</th>
+              }
+              <th scope="col" class="px-gutter-md py-3.5 font-label text-label-md text-on-surface-variant">العميل</th>
+              <th scope="col" class="px-gutter-md py-3.5 font-label text-label-md text-on-surface-variant">التاريخ والوقت</th>
+              <th scope="col" class="px-gutter-md py-3.5 font-label text-label-md text-on-surface-variant">القيمة (Gross)</th>
+              <th scope="col" class="px-gutter-md py-3.5 font-label text-label-md text-on-surface-variant">عمولة المنصة</th>
+              <th scope="col" class="px-gutter-md py-3.5 font-label text-label-md text-on-surface-variant">الصافي (Net)</th>
+              <th scope="col" class="px-gutter-md py-3.5 font-label text-label-md text-on-surface-variant">حالة التسوية</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-outline-variant">
+            @for (row of redemptions(); track row.id) {
+              <tr class="hover:bg-surface-subtle">
+                <td class="px-gutter-md py-3.5 font-mono text-mono-sm text-sapphire tabular-nums" dir="ltr">
+                  {{ row.voucherCode }}
+                </td>
+                @if (isOwner()) {
+                  <td class="px-gutter-md py-3.5 font-body text-body-md text-on-surface">
+                    {{ row.branchName }}
+                  </td>
+                }
+                <td class="px-gutter-md py-3.5 font-body text-body-md text-on-surface-variant">
+                  {{ row.customerMaskedName }}
+                </td>
+                <td class="px-gutter-md py-3.5 font-body text-body-md text-on-surface-variant tabular-nums">
+                  {{ formatDateTime(row.redeemedAt) }}
+                </td>
+                <td class="px-gutter-md py-3.5 font-label text-label-md text-on-surface tabular-nums">
+                  {{ row.grossAmountEgp | number: '1.2-2' }} ج.م
+                </td>
+                <td class="px-gutter-md py-3.5 font-label text-label-md text-coral tabular-nums">
+                  {{ row.platformFeeEgp | number: '1.2-2' }} ج.م
+                </td>
+                <td class="px-gutter-md py-3.5 font-label text-label-md text-on-mint-container tabular-nums">
+                  {{ row.netAmountEgp | number: '1.2-2' }} ج.م
+                </td>
+                <td class="px-gutter-md py-3.5">
+                  <span
+                    class="inline-flex px-2.5 py-1 rounded-full font-label text-label-md"
+                    [class]="statusClasses(row.settlementStatus)"
+                  >
+                    {{ statusLabel(row.settlementStatus) }}
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      <div class="px-gutter-lg py-3 border-t border-outline-variant flex items-center justify-between bg-pearl/50">
+        <span class="font-label text-label-md text-on-surface-variant">
+          صفحة {{ page() }} من {{ totalPages() }} (إجمالي {{ totalCount() }} سجل)
+        </span>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            (click)="changePage(page() - 1)"
+            [disabled]="page() <= 1"
+            class="px-3 py-1 rounded-sm border border-outline-variant font-label text-label-md disabled:opacity-40 hover:bg-surface-card"
+          >
+            السابق
+          </button>
+          <button
+            type="button"
+            (click)="changePage(page() + 1)"
+            [disabled]="page() >= totalPages()"
+            class="px-3 py-1 rounded-sm border border-outline-variant font-label text-label-md disabled:opacity-40 hover:bg-surface-card"
+          >
+            التالي
+          </button>
+        </div>
+      </div>
+    } @else {
+      <div class="py-12 px-6 flex flex-col items-center text-center gap-2 bg-pearl/50">
+        <span class="material-symbols-outlined text-[32px] text-sapphire/60" aria-hidden="true"
+          >receipt_long</span
+        >
+        <h2 class="font-headline text-title-md text-sapphire">لا توجد خصومات مسجلة تطابق البحث</h2>
+        <p class="font-body text-body-md text-on-surface-variant max-w-md">
+          ستظهر هنا جميع القسائم المخصومة فور تسجيل أول عملية خصم من نقطة الكاشير.
+        </p>
+      </div>
+    }
+  </section>
+</div>

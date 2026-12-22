@@ -1,0 +1,406 @@
+<div class="flex flex-col gap-gutter-lg">
+  <!-- Title Header -->
+  <div>
+    <h1 class="font-headline text-headline-lg text-sapphire">
+      بوابة الشركات — نقطة التحقق السريع للكاشير
+    </h1>
+    <p class="font-body text-body-md text-on-surface-variant">
+      تحقق من صلاحية قسائم العملاء وخصمها فوراً مع متابعة التسويات المالية اليومية.
+    </p>
+  </div>
+
+  <!-- Top KPI Strip (Dynamic Signals — Default 0) -->
+  @if (isLoading()) {
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg animate-pulse">
+      @for (i of [1, 2, 3]; track i) {
+        <div class="slp-card p-gutter-lg h-24"></div>
+      }
+    </section>
+  } @else {
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
+      <article class="slp-card p-gutter-lg flex items-center justify-between gap-gutter-md">
+        <div class="flex flex-col gap-1">
+          <span class="font-label text-label-md text-on-surface-variant">القسائم المخصومة اليوم</span>
+          <span class="font-headline text-headline-lg text-sapphire tabular-nums">
+            {{ kpis().redeemedTodayCount | number }} قسيمة
+          </span>
+        </div>
+        <div
+          class="w-12 h-12 rounded-md bg-sapphire-container text-sapphire flex items-center justify-center shrink-0"
+        >
+          <span class="material-symbols-outlined text-[24px]" aria-hidden="true"
+            >confirmation_number</span
+          >
+        </div>
+      </article>
+
+      <article class="slp-card p-gutter-lg flex items-center justify-between gap-gutter-md">
+        <div class="flex flex-col gap-1">
+          <span class="font-label text-label-md text-on-surface-variant">إجمالي خصومات اليوم</span>
+          <span class="font-headline text-headline-lg text-coral tabular-nums">
+            {{ kpis().totalDiscountsTodayEgp | number: '1.0-2' }} جنيه
+          </span>
+        </div>
+        <div
+          class="w-12 h-12 rounded-md bg-coral-container text-coral flex items-center justify-center shrink-0"
+        >
+          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">payments</span>
+        </div>
+      </article>
+
+      <article class="slp-card p-gutter-lg flex items-center justify-between gap-gutter-md">
+        <div class="flex flex-col gap-1">
+          <span class="font-label text-label-md text-on-surface-variant">التسوية المالية المعلقة</span>
+          <span class="font-headline text-headline-lg text-on-mint-container tabular-nums">
+            {{ kpis().pendingSettlementEgp | number: '1.0-2' }} جنيه
+          </span>
+        </div>
+        <div
+          class="w-12 h-12 rounded-md bg-mint-container text-on-mint-container flex items-center justify-center shrink-0"
+        >
+          <span class="material-symbols-outlined text-[24px]" aria-hidden="true"
+            >account_balance_wallet</span
+          >
+        </div>
+      </article>
+    </section>
+  }
+
+  <!-- Middle 2-Column Workspace -->
+  <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+    <!-- Right Column: Voucher Verification Form -->
+    <article class="lg:col-span-5 slp-card p-6 sm:p-gutter-xl flex flex-col justify-between gap-gutter-md">
+      <div class="flex flex-col gap-gutter-md">
+        <h2 class="font-headline text-headline-md text-sapphire">فحص كود القسيمة</h2>
+
+        <button
+          type="button"
+          (click)="openQrModal()"
+          class="w-full py-3 px-gutter-md rounded-sm bg-sapphire-container text-sapphire font-label text-label-lg hover:bg-sapphire hover:text-white transition-colors duration-state-change flex items-center justify-center gap-2"
+        >
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true"
+            >qr_code_scanner</span
+          >
+          <span>فتح ماسح رمز QR بالكاميرا</span>
+        </button>
+
+        <div class="flex items-center gap-3">
+          <span class="h-px bg-outline-variant flex-1"></span>
+          <span class="font-label text-label-md text-on-surface-variant">أو أدخل الكود يدوياً</span>
+          <span class="h-px bg-outline-variant flex-1"></span>
+        </div>
+
+        <form [formGroup]="verifyForm" (ngSubmit)="onVerify()" class="flex flex-col gap-gutter-md" novalidate>
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="pos-voucher-code" class="font-label text-label-md text-on-surface">
+              كود القسيمة
+            </label>
+            <input
+              id="pos-voucher-code"
+              type="text"
+              formControlName="code"
+              (input)="onCodeInput($event)"
+              placeholder="مثال: VCH-XXXXXX"
+              dir="ltr"
+              class="w-full rounded-sm border border-outline-variant bg-surface-card px-gutter-md py-3 font-mono text-title-md text-sapphire text-right uppercase focus:border-sapphire focus:outline-none focus:ring-2 focus:ring-sapphire/20 tabular-nums"
+            />
+            <app-form-error
+              [control]="verifyForm.controls.code"
+              fieldLabel="كود القسيمة"
+              [submitted]="submitted()"
+            />
+          </div>
+
+          <button
+            type="submit"
+            [disabled]="isVerifying()"
+            class="w-full py-3.5 rounded-sm bg-sapphire text-white font-label text-label-lg hover:bg-sapphire-light disabled:opacity-60 transition-colors duration-state-change flex items-center justify-center gap-2"
+          >
+            @if (isVerifying()) {
+              <app-loading-spinner size="sm" tone="light" />
+              <span>جاري التحقق...</span>
+            } @else {
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true"
+                >verified_user</span
+              >
+              <span>التحقق من الصلاحية</span>
+            }
+          </button>
+        </form>
+      </div>
+
+      <div class="p-3 rounded-sm bg-surface-subtle border border-outline-variant flex items-start gap-2.5">
+        <span class="material-symbols-outlined text-[18px] text-coral shrink-0 mt-0.5" aria-hidden="true"
+          >info</span
+        >
+        <p class="font-body text-body-md text-on-surface-variant">
+          يتم رفض القسائم المنتهية أو المستخدمة مسبقاً أو غير الصالحة تلقائياً مع توضيح السبب قبل
+          الخصم.
+        </p>
+      </div>
+    </article>
+
+    <!-- Left Column: Verification Preview & Confirm Card -->
+    <article class="lg:col-span-7 slp-card p-6 sm:p-gutter-xl flex flex-col justify-between gap-gutter-lg">
+      @if (verifyError(); as err) {
+        <div
+          class="p-gutter-lg rounded-md bg-error-container border border-error/25 text-on-error-container flex items-start gap-3"
+          role="alert"
+        >
+          <span class="material-symbols-outlined text-[24px] shrink-0" aria-hidden="true">error</span>
+          <div>
+            <h3 class="font-title text-title-md">تعذر التحقق أو الخصم</h3>
+            <p class="font-body text-body-md mt-1">{{ err }}</p>
+          </div>
+        </div>
+      } @else if (redeemedSuccess()) {
+        <div class="flex flex-col items-center justify-center text-center gap-3 py-10 flex-1">
+          <div
+            class="w-16 h-16 rounded-full bg-mint-container text-on-mint-container flex items-center justify-center"
+          >
+            <span class="material-symbols-outlined text-[34px]" aria-hidden="true">task_alt</span>
+          </div>
+          <h2 class="font-headline text-headline-md text-sapphire">تم خصم القسيمة بنجاح!</h2>
+          <p class="font-body text-body-md text-on-surface-variant max-w-md">
+            تم تسجيل العملية فوراً في سجل الخصومات اليوم وإضافتها إلى التسوية المالية المعلقة للشركة.
+          </p>
+        </div>
+      } @else if (verificationResult(); as result) {
+        @if (result.isValid) {
+          <div class="flex flex-col gap-gutter-lg flex-1">
+            <div class="flex flex-wrap items-center justify-between gap-gutter-sm border-b border-outline-variant pb-gutter-md">
+              <div class="flex items-center gap-3">
+                <div
+                  class="w-10 h-10 rounded-full bg-mint-container text-on-mint-container flex items-center justify-center shrink-0"
+                >
+                  <span class="material-symbols-outlined text-[22px]" aria-hidden="true"
+                    >check_circle</span
+                  >
+                </div>
+                <div>
+                  <h2 class="font-headline text-headline-md text-sapphire">نتيجة الفحص وتأكيد الخصم</h2>
+                  <p class="font-mono text-mono-md text-on-surface-variant tabular-nums" dir="ltr">
+                    {{ result.code }}
+                  </p>
+                </div>
+              </div>
+              <span
+                class="px-3.5 py-1.5 rounded-full bg-mint-container text-on-mint-container font-label text-label-md"
+              >
+                صالحة ونشطة — جاهزة للخصم
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+              <div class="p-gutter-lg rounded-md bg-surface-subtle border border-outline-variant flex flex-col gap-1.5">
+                <span class="font-label text-label-md text-on-surface-variant">
+                  بيانات العميل (محمية للخصوصية)
+                </span>
+                <p class="font-headline text-title-lg text-sapphire">
+                  {{ result.customerMaskedName || 'عميل موثق' }}
+                </p>
+                <div class="flex items-center gap-1.5 text-on-surface-variant">
+                  <span class="material-symbols-outlined text-[16px] text-sapphire" aria-hidden="true"
+                    >shield_person</span
+                  >
+                  <span class="font-body text-body-md">
+                    {{ result.membershipTier || 'عضو ShopyLink Plus' }} • رقم الهاتف محجوب
+                  </span>
+                </div>
+              </div>
+
+              <div class="p-gutter-lg rounded-md bg-coral-container border border-coral/25 flex flex-col gap-1.5">
+                <span class="font-label text-label-md text-on-coral-container">قيمة الخصم المعتمدة</span>
+                <p class="font-headline text-headline-lg text-coral tabular-nums">
+                  {{ result.discountAmountEgp ?? 0 | number: '1.0-2' }} جنيه
+                </p>
+                <span class="font-body text-body-md text-on-coral-container">
+                  تُضاف فوراً لتسوية الشريك
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            (click)="onConfirmRedeem()"
+            [disabled]="isRedeeming()"
+            class="w-full py-3.5 rounded-sm bg-coral text-white font-label text-label-lg hover:bg-coral-hover disabled:opacity-60 transition-colors duration-state-change flex items-center justify-center gap-2"
+          >
+            @if (isRedeeming()) {
+              <app-loading-spinner size="sm" tone="light" />
+              <span>جاري تأكيد الخصم...</span>
+            } @else {
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">task_alt</span>
+              <span>تأكيد وخصم القسيمة</span>
+            }
+          </button>
+        } @else {
+          <div class="flex flex-col items-center justify-center text-center gap-3 py-10 flex-1">
+            <div
+              class="w-16 h-16 rounded-full bg-error-container text-error flex items-center justify-center"
+            >
+              <span class="material-symbols-outlined text-[34px]" aria-hidden="true">cancel</span>
+            </div>
+            <h2 class="font-headline text-headline-md text-error">القسيمة غير صالحة للخصم</h2>
+            <p class="font-mono text-mono-md text-on-surface-variant" dir="ltr">
+              {{ result.code }}
+            </p>
+            <p class="font-body text-body-md text-on-surface-variant max-w-md">
+              {{ result.rejectionReason || 'القسيمة منتهية الصلاحية أو مستخدمة مسبقاً.' }}
+            </p>
+          </div>
+        }
+      } @else {
+        <!-- Idle Empty Preview -->
+        <div class="flex flex-col items-center justify-center text-center gap-3 py-10 flex-1">
+          <div
+            class="w-16 h-16 rounded-full bg-sapphire-container text-sapphire flex items-center justify-center"
+          >
+            <span class="material-symbols-outlined text-[30px]" aria-hidden="true"
+              >qr_code_scanner</span
+            >
+          </div>
+          <h2 class="font-headline text-title-lg text-sapphire">بانتظار فحص قسيمة</h2>
+          <p class="font-body text-body-md text-on-surface-variant max-w-md">
+            أدخل كود القسيمة أو امسح رمز QR للتحقق من الصلاحية وعرض بيانات العميل المخفية وقيمة
+            الخصم المعتمدة قبل التأكيد.
+          </p>
+        </div>
+      }
+    </article>
+  </section>
+
+  <!-- Today's Redemptions Strip -->
+  <section class="flex flex-col gap-gutter-md">
+    <div class="flex items-center justify-between">
+      <h2 class="font-headline text-headline-md text-sapphire">سجل القسائم المخصومة اليوم</h2>
+      <span class="font-label text-label-md text-on-surface-variant">تحديث مباشر</span>
+    </div>
+
+    <div class="slp-card overflow-hidden">
+      @if (todayRedemptions().length > 0) {
+        <div class="overflow-x-auto">
+          <table class="w-full text-right border-collapse">
+            <thead class="bg-surface-subtle border-b border-outline-variant">
+              <tr>
+                <th scope="col" class="px-gutter-lg py-3.5 font-label text-label-md text-on-surface-variant">
+                  كود القسيمة
+                </th>
+                <th scope="col" class="px-gutter-lg py-3.5 font-label text-label-md text-on-surface-variant">
+                  العميل
+                </th>
+                <th scope="col" class="px-gutter-lg py-3.5 font-label text-label-md text-on-surface-variant">
+                  الوقت
+                </th>
+                <th scope="col" class="px-gutter-lg py-3.5 font-label text-label-md text-on-surface-variant">
+                  قيمة الخصم
+                </th>
+                <th scope="col" class="px-gutter-lg py-3.5 font-label text-label-md text-on-surface-variant">
+                  حالة التسوية
+                </th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-outline-variant">
+              @for (item of todayRedemptions(); track item.id) {
+                <tr class="hover:bg-surface-subtle transition-colors">
+                  <td class="px-gutter-lg py-3.5 font-mono text-mono-sm text-sapphire tabular-nums" dir="ltr">
+                    {{ item.voucherCode }}
+                  </td>
+                  <td class="px-gutter-lg py-3.5 font-body text-body-md text-on-surface">
+                    {{ item.customerMaskedName }}
+                  </td>
+                  <td class="px-gutter-lg py-3.5 font-body text-body-md text-on-surface-variant tabular-nums">
+                    {{ formatTime(item.redeemedAt) }}
+                  </td>
+                  <td class="px-gutter-lg py-3.5 font-label text-label-lg text-on-surface tabular-nums">
+                    {{ item.grossAmountEgp | number: '1.0-2' }} جنيه
+                  </td>
+                  <td class="px-gutter-lg py-3.5">
+                    <span class="px-3 py-1 rounded-full bg-mint-container text-on-mint-container font-label text-label-md">
+                      مؤكدة للتسوية
+                    </span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="py-10 px-6 flex flex-col items-center text-center gap-2 bg-pearl/50">
+          <span class="material-symbols-outlined text-[28px] text-sapphire/60" aria-hidden="true"
+            >receipt_long</span
+          >
+          <p class="font-headline text-title-md text-sapphire">لا توجد قسائم مخصومة اليوم حتى الآن</p>
+          <p class="font-body text-body-md text-on-surface-variant">
+            ستظهر هنا كل عملية خصم يتم تأكيدها خلال وردية اليوم فوراً.
+          </p>
+        </div>
+      }
+    </div>
+  </section>
+</div>
+
+<!-- QR Scanner Modal -->
+@if (qrModalOpen()) {
+  <div
+    class="fixed inset-0 z-50 bg-sapphire/50 backdrop-blur-xs flex items-center justify-center p-gutter-md"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="merchant-qr-title"
+  >
+    <div class="slp-card max-w-md w-full p-gutter-xl flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between border-b border-outline-variant pb-3">
+        <h3 id="merchant-qr-title" class="font-headline text-headline-md text-sapphire">
+          مسح رمز QR للقسيمة
+        </h3>
+        <button
+          type="button"
+          (click)="closeQrModal()"
+          aria-label="إغلاق"
+          class="w-8 h-8 rounded-full hover:bg-surface-subtle flex items-center justify-center text-on-surface-variant"
+        >
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <div
+        class="p-6 rounded-md bg-pearl border border-dashed border-sapphire/30 flex flex-col items-center text-center gap-2"
+      >
+        <span class="material-symbols-outlined text-[40px] text-sapphire/70" aria-hidden="true"
+          >qr_code_scanner</span
+        >
+        <p class="font-label text-label-md text-sapphire">واجهة ربط كاميرا الكاشير جاهزة</p>
+        <p class="font-body text-body-md text-on-surface-variant">
+          أدخل أو الصق محتوى QR للتحقق من صلاحية القسيمة فوراً.
+        </p>
+      </div>
+
+      <input
+        type="text"
+        dir="ltr"
+        [value]="qrInput()"
+        (input)="onQrInputChange($event)"
+        placeholder="VCH-XXXXXX"
+        class="w-full rounded-sm border border-outline-variant bg-surface-card px-gutter-md py-2.5 font-mono text-mono-md text-sapphire text-right uppercase focus:border-sapphire focus:outline-none focus:ring-2 focus:ring-sapphire/20"
+      />
+
+      <div class="flex items-center justify-end gap-2">
+        <button
+          type="button"
+          (click)="closeQrModal()"
+          class="px-4 py-2 rounded-sm border border-outline-variant font-label text-label-md text-on-surface-variant hover:bg-surface-subtle"
+        >
+          إلغاء
+        </button>
+        <button
+          type="button"
+          (click)="applyQrCode()"
+          class="px-5 py-2 rounded-sm bg-sapphire text-white font-label text-label-md hover:bg-sapphire-light"
+        >
+          التحقق الآن
+        </button>
+      </div>
+    </div>
+  </div>
+}

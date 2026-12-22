@@ -1,0 +1,274 @@
+<div class="flex flex-col gap-gutter-lg">
+  <div>
+    <h1 class="font-headline text-headline-lg text-sapphire">التسويات المالية وطلبات السحب</h1>
+    <p class="font-body text-body-md text-on-surface-variant">
+      مراجعة واعتماد وصرف طلبات السحب (Maker-Checker) وتدقيق سجل إيرادات المنصة (`PlatformFeeLedger`).
+    </p>
+  </div>
+
+  <!-- Platform Revenue KPIs -->
+  <section class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg">
+    <article class="slp-card p-gutter-lg flex flex-col gap-1">
+      <span class="font-label text-label-md text-on-surface-variant">
+        إجمالي إيرادات المنصة (PlatformFeeLedger)
+      </span>
+      <span class="font-headline text-headline-lg text-on-mint-container tabular-nums">
+        {{ kpis().totalPlatformRevenueEgp | number: '1.2-2' }} ج.م
+      </span>
+    </article>
+
+    <article class="slp-card p-gutter-lg flex flex-col gap-1">
+      <span class="font-label text-label-md text-on-surface-variant">طلبات سحب قيد المراجعة</span>
+      <span class="font-headline text-headline-lg text-coral tabular-nums">
+        {{ kpis().pendingPayoutRequestsCount | number }}
+      </span>
+    </article>
+
+    <article class="slp-card p-gutter-lg flex flex-col gap-1">
+      <span class="font-label text-label-md text-on-surface-variant">
+        إجمالي المبالغ المصروفة للشركات
+      </span>
+      <span class="font-headline text-headline-lg text-sapphire tabular-nums">
+        {{ kpis().totalPaidToMerchantsEgp | number: '1.2-2' }} ج.م
+      </span>
+    </article>
+  </section>
+
+  <!-- Tabs -->
+  <div class="flex flex-wrap gap-1.5 p-1 rounded-full bg-surface-card border border-outline-variant self-start">
+    <button
+      type="button"
+      (click)="setTab('Pending')"
+      class="px-4 py-1.5 rounded-full font-label text-label-md transition-colors"
+      [class]="activeTab() === 'Pending' ? 'bg-sapphire text-white' : 'text-on-surface-variant hover:text-sapphire'"
+    >
+      قيد المراجعة
+    </button>
+    <button
+      type="button"
+      (click)="setTab('Approved')"
+      class="px-4 py-1.5 rounded-full font-label text-label-md transition-colors"
+      [class]="activeTab() === 'Approved' ? 'bg-sapphire text-white' : 'text-on-surface-variant hover:text-sapphire'"
+    >
+      تمت الموافقة
+    </button>
+    <button
+      type="button"
+      (click)="setTab('Paid')"
+      class="px-4 py-1.5 rounded-full font-label text-label-md transition-colors"
+      [class]="activeTab() === 'Paid' ? 'bg-sapphire text-white' : 'text-on-surface-variant hover:text-sapphire'"
+    >
+      تم الصرف
+    </button>
+    <button
+      type="button"
+      (click)="setTab('Rejected')"
+      class="px-4 py-1.5 rounded-full font-label text-label-md transition-colors"
+      [class]="activeTab() === 'Rejected' ? 'bg-sapphire text-white' : 'text-on-surface-variant hover:text-sapphire'"
+    >
+      مرفوض
+    </button>
+    <button
+      type="button"
+      (click)="setTab('FeeLedger')"
+      class="px-4 py-1.5 rounded-full font-label text-label-md transition-colors"
+      [class]="activeTab() === 'FeeLedger' ? 'bg-coral text-white' : 'text-on-surface-variant hover:text-coral'"
+    >
+      سجل العمولات (Fee Ledger)
+    </button>
+  </div>
+
+  <!-- Tab Content -->
+  <section class="slp-card overflow-hidden">
+    @if (isLoading()) {
+      <div class="p-6 flex flex-col gap-3 animate-pulse">
+        <div class="h-10 rounded bg-pearl"></div>
+        <div class="h-12 rounded bg-outline-variant/30"></div>
+      </div>
+    } @else if (activeTab() === 'FeeLedger') {
+      @if (feeLedger().length > 0) {
+        <div class="overflow-x-auto">
+          <table class="w-full text-right border-collapse">
+            <thead class="bg-surface-subtle border-b border-outline-variant">
+              <tr>
+                <th scope="col" class="px-gutter-md py-3.5 font-label text-label-md text-on-surface-variant">كود القسيمة</th>
+                <th scope="col" class="px-gutter-md py-3.5 font-label text-label-md text-on-surface-variant">الشركة</th>
+                <th scope="col" class="px-gutter-md py-3.5 font-label text-label-md text-on-surface-variant">الفرع</th>
+                <th scope="col" class="px-gutter-md py-3.5 font-label text-label-md text-on-surface-variant">القيمة</th>
+                <th scope="col" class="px-gutter-md py-3.5 font-label text-label-md text-on-surface-variant">النسبة</th>
+                <th scope="col" class="px-gutter-md py-3.5 font-label text-label-md text-on-surface-variant">عمولة المنصة</th>
+                <th scope="col" class="px-gutter-md py-3.5 font-label text-label-md text-on-surface-variant">التاريخ</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-outline-variant">
+              @for (entry of feeLedger(); track entry.id) {
+                <tr class="hover:bg-surface-subtle">
+                  <td class="px-gutter-md py-3.5 font-mono text-mono-sm text-sapphire" dir="ltr">{{ entry.voucherCode }}</td>
+                  <td class="px-gutter-md py-3.5 font-body text-body-md">{{ entry.merchantName }}</td>
+                  <td class="px-gutter-md py-3.5 font-body text-body-md text-on-surface-variant">{{ entry.branchName }}</td>
+                  <td class="px-gutter-md py-3.5 font-label text-label-md tabular-nums">{{ entry.grossAmountEgp | number: '1.2-2' }} ج.م</td>
+                  <td class="px-gutter-md py-3.5 font-mono text-mono-sm tabular-nums">{{ entry.commissionRate }}%</td>
+                  <td class="px-gutter-md py-3.5 font-label text-label-md text-on-mint-container tabular-nums">{{ entry.feeAmountEgp | number: '1.2-2' }} ج.م</td>
+                  <td class="px-gutter-md py-3.5 font-body text-body-md text-on-surface-variant tabular-nums">{{ formatDate(entry.recordedAt) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="py-12 px-6 flex flex-col items-center text-center gap-2 bg-pearl/50">
+          <span class="material-symbols-outlined text-[30px] text-sapphire/60" aria-hidden="true">receipt_long</span>
+          <h3 class="font-headline text-title-md text-sapphire">لا توجد قيود عمولات مسجلة بعد</h3>
+          <p class="font-body text-body-md text-on-surface-variant">
+            يتم تسجيل كل عمولة تلقائياً فور خصم قسيمة لدى أي شركة متعاقدة.
+          </p>
+        </div>
+      }
+    } @else {
+      @if (filteredPayouts().length > 0) {
+        <div class="overflow-x-auto">
+          <table class="w-full text-right border-collapse">
+            <thead class="bg-surface-subtle border-b border-outline-variant">
+              <tr>
+                <th scope="col" class="px-gutter-md py-3.5 font-label text-label-md text-on-surface-variant">رقم الطلب</th>
+                <th scope="col" class="px-gutter-md py-3.5 font-label text-label-md text-on-surface-variant">الشركة</th>
+                <th scope="col" class="px-gutter-md py-3.5 font-label text-label-md text-on-surface-variant">التاريخ</th>
+                <th scope="col" class="px-gutter-md py-3.5 font-label text-label-md text-on-surface-variant">الإجمالي</th>
+                <th scope="col" class="px-gutter-md py-3.5 font-label text-label-md text-on-surface-variant">العمولة</th>
+                <th scope="col" class="px-gutter-md py-3.5 font-label text-label-md text-on-surface-variant">الصافي (Net)</th>
+                <th scope="col" class="px-gutter-md py-3.5 font-label text-label-md text-on-surface-variant">بيانات الاستلام</th>
+                <th scope="col" class="px-gutter-md py-3.5 font-label text-label-md text-on-surface-variant">الإجراء</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-outline-variant">
+              @for (req of filteredPayouts(); track req.id) {
+                <tr
+                  class="hover:bg-surface-subtle transition-colors"
+                  [class.bg-amber-container/50]="highlightedId() === req.id"
+                >
+                  <td class="px-gutter-md py-3.5 font-mono text-mono-sm text-sapphire" dir="ltr">{{ req.requestNumber }}</td>
+                  <td class="px-gutter-md py-3.5 font-title text-title-md">{{ req.merchantName }}</td>
+                  <td class="px-gutter-md py-3.5 font-body text-body-md text-on-surface-variant tabular-nums">{{ formatDate(req.requestedAt) }}</td>
+                  <td class="px-gutter-md py-3.5 font-label text-label-md tabular-nums">{{ req.grossAmountEgp | number: '1.2-2' }} ج.م</td>
+                  <td class="px-gutter-md py-3.5 font-label text-label-md text-coral tabular-nums">{{ req.platformFeeEgp | number: '1.2-2' }} ج.م</td>
+                  <td class="px-gutter-md py-3.5 font-label text-label-md text-on-mint-container tabular-nums">{{ req.netAmountEgp | number: '1.2-2' }} ج.م</td>
+                  <td class="px-gutter-md py-3.5 font-body text-body-md text-on-surface-variant">{{ req.destinationDetails }}</td>
+                  <td class="px-gutter-md py-3.5">
+                    @if (req.status === 'Pending') {
+                      <div class="flex items-center gap-2">
+                        <button
+                          type="button"
+                          (click)="approve(req)"
+                          [disabled]="isProcessing()"
+                          class="px-3 py-1 rounded-sm bg-sapphire text-white font-label text-label-sm hover:bg-sapphire-light disabled:opacity-50"
+                        >
+                          اعتماد
+                        </button>
+                        <button
+                          type="button"
+                          (click)="openRejectModal(req)"
+                          [disabled]="isProcessing()"
+                          class="px-3 py-1 rounded-sm bg-error-container text-error font-label text-label-sm hover:bg-error hover:text-white disabled:opacity-50"
+                        >
+                          رفض
+                        </button>
+                      </div>
+                    } @else if (req.status === 'Approved') {
+                      <button
+                        type="button"
+                        (click)="openMarkPaidModal(req)"
+                        [disabled]="isProcessing()"
+                        class="px-3 py-1.5 rounded-sm bg-coral text-white font-label text-label-sm hover:bg-coral-hover disabled:opacity-50"
+                      >
+                        تأكيد الصرف الفعلي
+                      </button>
+                    } @else if (req.status === 'Paid') {
+                      <span class="font-mono text-mono-sm text-on-mint-container" dir="ltr">
+                        {{ req.bankReferenceNumber || 'تم الصرف' }}
+                      </span>
+                    } @else {
+                      <span class="font-label text-label-sm text-error">
+                        {{ req.rejectionReason || 'مرفوض' }}
+                      </span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="py-12 px-6 flex flex-col items-center text-center gap-2 bg-pearl/50">
+          <span class="material-symbols-outlined text-[30px] text-sapphire/60" aria-hidden="true">account_balance</span>
+          <h3 class="font-headline text-title-md text-sapphire">لا توجد طلبات سحب في هذه الحالة</h3>
+          <p class="font-body text-body-md text-on-surface-variant">
+            ستظهر هنا طلبات السحب المقدمة من إدارات الشركات المالية للمراجعة والاعتماد.
+          </p>
+        </div>
+      }
+    }
+  </section>
+</div>
+
+<!-- Reject Payout Modal -->
+@if (rejectTarget(); as target) {
+  <div class="fixed inset-0 z-50 bg-sapphire/50 backdrop-blur-xs flex items-center justify-center p-gutter-md" role="dialog" aria-modal="true">
+    <form [formGroup]="rejectForm" (ngSubmit)="submitReject()" class="slp-card max-w-md w-full p-gutter-xl flex flex-col gap-gutter-md" novalidate>
+      <h3 class="font-headline text-headline-md text-sapphire">رفض طلب السحب ({{ target.requestNumber }})</h3>
+      <label class="flex flex-col gap-1">
+        <span class="font-label text-label-md text-on-surface">سبب الرفض (إلزامي)</span>
+        <textarea
+          rows="3"
+          formControlName="rejectionReason"
+          placeholder="أدخل سبب رفض الطلب ليظهر للإدارة المالية للشركة"
+          class="rounded-sm border border-outline-variant bg-surface-card px-3 py-2 font-body text-body-md focus:border-sapphire focus:outline-none focus:ring-2 focus:ring-sapphire/20"
+        ></textarea>
+        <app-form-error [control]="rejectForm.controls.rejectionReason" fieldLabel="سبب الرفض" [submitted]="rejectSubmitted()" />
+      </label>
+      <div class="flex justify-end gap-2">
+        <button type="button" (click)="closeRejectModal()" class="px-4 py-2 rounded-sm border border-outline-variant font-label text-label-md">إلغاء</button>
+        <button type="submit" [disabled]="isProcessing()" class="px-5 py-2 rounded-sm bg-error text-white font-label text-label-md inline-flex items-center gap-2">
+          @if (isProcessing()) { <app-loading-spinner size="sm" tone="light" /> }
+          <span>تأكيد الرفض</span>
+        </button>
+      </div>
+    </form>
+  </div>
+}
+
+<!-- Mark as Paid Modal -->
+@if (markPaidTarget(); as target) {
+  <div class="fixed inset-0 z-50 bg-sapphire/50 backdrop-blur-xs flex items-center justify-center p-gutter-md" role="dialog" aria-modal="true">
+    <form [formGroup]="markPaidForm" (ngSubmit)="submitMarkPaid()" class="slp-card max-w-md w-full p-gutter-xl flex flex-col gap-gutter-md" novalidate>
+      <h3 class="font-headline text-headline-md text-sapphire">تأكيد الصرف البنكي ({{ target.requestNumber }})</h3>
+      <div class="flex flex-col gap-1">
+        <label for="bank-ref" class="font-label text-label-md text-on-surface">رقم المرجع البنكي (BankReferenceNumber)</label>
+        <input
+          id="bank-ref"
+          type="text"
+          dir="ltr"
+          formControlName="bankReferenceNumber"
+          placeholder="TRX-2026-0001"
+          class="rounded-sm border border-outline-variant bg-surface-card px-3 py-2 font-mono text-mono-sm text-right focus:border-sapphire focus:outline-none focus:ring-2 focus:ring-sapphire/20"
+        />
+        <app-form-error [control]="markPaidForm.controls.bankReferenceNumber" fieldLabel="رقم المرجع البنكي" [submitted]="paidSubmitted()" />
+      </div>
+      <div class="flex flex-col gap-1">
+        <label for="paid-at" class="font-label text-label-md text-on-surface">تاريخ تأكيد الدفع</label>
+        <input
+          id="paid-at"
+          type="date"
+          formControlName="paidAt"
+          class="rounded-sm border border-outline-variant bg-surface-card px-3 py-2 font-body text-body-md focus:border-sapphire focus:outline-none focus:ring-2 focus:ring-sapphire/20"
+        />
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" (click)="closeMarkPaidModal()" class="px-4 py-2 rounded-sm border border-outline-variant font-label text-label-md">إلغاء</button>
+        <button type="submit" [disabled]="isProcessing()" class="px-5 py-2 rounded-sm bg-coral text-white font-label text-label-md inline-flex items-center gap-2">
+          @if (isProcessing()) { <app-loading-spinner size="sm" tone="light" /> }
+          <span>تأكيد الصرف</span>
+        </button>
+      </div>
+    </form>
+  </div>
+}

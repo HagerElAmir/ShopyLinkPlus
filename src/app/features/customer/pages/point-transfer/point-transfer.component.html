@@ -1,0 +1,435 @@
+<div class="flex flex-col gap-7 sm:gap-8">
+  <!-- Page Header -->
+  <div>
+    <h1 class="font-headline text-headline-lg text-sapphire">تحويل النقاط الذكي</h1>
+    <p class="font-body text-body-md text-on-surface-variant">
+      أرسل النقاط لحظياً لأي حساب موثق على ShopyLink Plus برقم الموبايل أو رقم الحساب وبدون أي رسوم
+      تحويل.
+    </p>
+  </div>
+
+  <!-- Successful Transfer Receipt -->
+  @if (transferResult(); as receipt) {
+    <div
+      class="p-gutter-lg rounded-card border border-on-mint-container/30 bg-mint-container flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+      role="status"
+    >
+      <div class="flex items-start gap-3">
+        <span
+          class="material-symbols-outlined text-[28px] text-on-mint-container shrink-0"
+          aria-hidden="true"
+          >check_circle</span
+        >
+        <div class="flex flex-col gap-1">
+          <h2 class="font-title text-title-md text-on-mint-container">
+            تم تحويل {{ receipt.transferredPoints | number }} نقطة بنجاح إلى
+            {{ receipt.recipientMaskedName }}
+          </h2>
+          <p class="font-body text-body-md text-on-surface">
+            رقم العملية:
+            <span class="font-mono text-sapphire tabular-nums" dir="ltr">{{
+              receipt.transactionId
+            }}</span>
+            — الرصيد المتبقي:
+            <strong class="tabular-nums">{{ receipt.remainingBalance | number }} نقطة</strong>
+          </p>
+        </div>
+      </div>
+    </div>
+  }
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+    <!-- Right Column: Recipient Lookup + Amount + Gift Message -->
+    <section class="lg:col-span-7 slp-card p-6 sm:p-gutter-xl flex flex-col gap-gutter-lg">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="font-headline text-headline-md text-sapphire">تفاصيل المستلم والمبلغ</h2>
+        <span
+          class="px-3 py-1 rounded-full bg-sapphire-container text-sapphire font-label text-label-md"
+        >
+          من حسابك:
+          <span class="font-mono tabular-nums" dir="ltr">{{ senderAccountNumber() }}</span>
+        </span>
+      </div>
+
+      @if (errorMessage(); as error) {
+        <div
+          class="flex items-start gap-2.5 p-3.5 rounded-sm border border-error/25 bg-error-container text-on-error-container"
+          role="alert"
+        >
+          <span class="material-symbols-outlined text-[20px] shrink-0 mt-0.5" aria-hidden="true"
+            >error</span
+          >
+          <p class="font-body text-body-md">{{ error }}</p>
+        </div>
+      }
+
+      <form
+        [formGroup]="transferForm"
+        (ngSubmit)="onSubmitRequestOtp()"
+        class="flex flex-col gap-gutter-md"
+        novalidate
+      >
+        <!-- Recipient Segmented Toggle -->
+        <div class="flex flex-col gap-gutter-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+            <label for="recipient-input" class="font-label text-label-md text-on-surface">
+              {{ lookupType() === 'Phone' ? 'رقم موبايل المستلم' : 'رقم حساب المستلم' }}
+            </label>
+
+            <div
+              class="inline-flex p-1 rounded-full bg-pearl border border-outline-variant"
+              role="group"
+              aria-label="طريقة البحث عن المستلم"
+            >
+              <button
+                type="button"
+                (click)="setLookupType('Phone')"
+                class="px-3 py-1 rounded-full font-label text-label-md transition-colors duration-state-change"
+                [class]="
+                  lookupType() === 'Phone'
+                    ? 'bg-sapphire text-white shadow-xs'
+                    : 'text-on-surface-variant hover:text-sapphire'
+                "
+              >
+                رقم الموبايل
+              </button>
+              <button
+                type="button"
+                (click)="setLookupType('AccountNumber')"
+                class="px-3 py-1 rounded-full font-label text-label-md transition-colors duration-state-change"
+                [class]="
+                  lookupType() === 'AccountNumber'
+                    ? 'bg-sapphire text-white shadow-xs'
+                    : 'text-on-surface-variant hover:text-sapphire'
+                "
+              >
+                رقم الحساب
+              </button>
+            </div>
+          </div>
+
+          <div class="relative flex items-center">
+            <span
+              class="material-symbols-outlined text-[20px] text-on-surface-variant absolute right-3 pointer-events-none"
+              aria-hidden="true"
+            >
+              {{ lookupType() === 'Phone' ? 'smartphone' : 'badge' }}
+            </span>
+            <input
+              id="recipient-input"
+              [type]="lookupType() === 'Phone' ? 'tel' : 'text'"
+              [attr.inputmode]="lookupType() === 'Phone' ? 'numeric' : 'text'"
+              formControlName="recipientValue"
+              (blur)="onRecipientBlur()"
+              [placeholder]="lookupType() === 'Phone' ? '01xxxxxxxxx' : 'SLP-0001042'"
+              dir="ltr"
+              class="w-full rounded-sm border border-outline-variant bg-surface-card pr-10 pl-10 py-3 font-mono text-mono-md text-on-surface text-right placeholder:text-outline focus:border-sapphire focus:outline-none focus:ring-2 focus:ring-sapphire/20 tabular-nums transition-colors duration-state-change"
+              [class.uppercase]="lookupType() === 'AccountNumber'"
+              [class.border-error]="
+                (transferForm.controls.recipientValue.invalid &&
+                  (transferForm.controls.recipientValue.touched || submitted())) ||
+                lookupError() !== null
+              "
+            />
+            @if (isLookingUp()) {
+              <div class="absolute left-3">
+                <app-loading-spinner size="sm" tone="sapphire" />
+              </div>
+            }
+          </div>
+
+          <app-form-error
+            [control]="transferForm.controls.recipientValue"
+            [fieldLabel]="lookupType() === 'Phone' ? 'رقم موبايل المستلم' : 'رقم حساب المستلم'"
+            [submitted]="submitted()"
+            [customMessages]="{
+              slpAccount: 'صيغة رقم الحساب غير صحيحة (مثال: SLP-0001042)'
+            }"
+          />
+
+          @if (lookupError(); as lErr) {
+            <p
+              class="mt-1 flex items-start gap-1.5 font-label text-label-md text-error"
+              role="alert"
+            >
+              <span class="material-symbols-outlined text-[15px] mt-0.5 shrink-0" aria-hidden="true"
+                >error</span
+              >
+              <span>{{ lErr }}</span>
+            </p>
+          }
+        </div>
+
+        <!-- Verified Recipient Preview Card (Shown ONLY after successful lookup) -->
+        @if (verifiedRecipient(); as recipient) {
+          <div
+            class="p-gutter-md rounded-md bg-mint-container/60 border border-on-mint-container/25 flex items-center justify-between gap-gutter-md"
+          >
+            <div class="flex items-center gap-3">
+              <div
+                class="w-11 h-11 rounded-full bg-sapphire text-white flex items-center justify-center font-label text-label-lg shrink-0"
+              >
+                {{ recipient.initials }}
+              </div>
+              <div>
+                <p class="font-title text-title-md text-on-surface">{{ recipient.maskedName }}</p>
+                <p class="font-mono text-mono-sm text-on-surface-variant tabular-nums" dir="ltr">
+                  {{ recipient.accountNumber }}
+                </p>
+              </div>
+            </div>
+
+            <span
+              class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-mint-container text-on-mint-container font-label text-label-md shrink-0"
+            >
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">verified</span>
+              <span>حساب موثق</span>
+            </span>
+          </div>
+        }
+
+        <!-- Points Amount -->
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="transfer-points" class="font-label text-label-md text-on-surface">
+            عدد النقاط المراد تحويلها
+          </label>
+          <input
+            id="transfer-points"
+            type="number"
+            min="50"
+            formControlName="points"
+            class="w-full rounded-sm border border-outline-variant bg-surface-card px-gutter-md py-3 font-mono text-title-lg text-sapphire focus:border-sapphire focus:outline-none focus:ring-2 focus:ring-sapphire/20 tabular-nums transition-colors duration-state-change"
+            [class.border-error]="
+              (transferForm.controls.points.invalid &&
+                (transferForm.controls.points.touched || submitted())) ||
+              exceedsBalance()
+            "
+          />
+
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            @for (amt of quickAmounts; track amt) {
+              <button
+                type="button"
+                (click)="selectQuickAmount(amt)"
+                class="px-3.5 py-1 rounded-full font-label text-label-md tabular-nums transition-colors duration-state-change"
+                [class]="
+                  parsedPoints() === amt
+                    ? 'bg-sapphire-container border border-sapphire text-sapphire'
+                    : 'bg-pearl border border-outline-variant text-on-surface hover:border-sapphire'
+                "
+              >
+                {{ amt | number }} نقطة
+              </button>
+            }
+          </div>
+
+          <app-form-error
+            [control]="transferForm.controls.points"
+            fieldLabel="عدد النقاط"
+            [submitted]="submitted()"
+            [customMessages]="{ min: 'الحد الأدنى للتحويل هو 50 نقطة' }"
+          />
+
+          @if (exceedsBalance()) {
+            <p
+              class="mt-1 flex items-start gap-1.5 font-label text-label-md text-error"
+              role="alert"
+            >
+              <span class="material-symbols-outlined text-[15px] mt-0.5 shrink-0" aria-hidden="true"
+                >error</span
+              >
+              <span>
+                رصيدك الحالي ({{ currentBalance() | number }} نقطة) غير كافٍ لإتمام هذا التحويل.
+              </span>
+            </p>
+          }
+        </div>
+
+        <!-- Optional Gift Note -->
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="transfer-note" class="font-label text-label-md text-on-surface">
+            رسالة إهداء (اختياري)
+          </label>
+          <input
+            id="transfer-note"
+            type="text"
+            formControlName="giftNote"
+            placeholder="اكتب ملاحظة قصيرة للمستلم"
+            class="w-full rounded-sm border border-outline-variant bg-surface-card px-gutter-md py-2.5 font-body text-body-md text-on-surface placeholder:text-outline focus:border-sapphire focus:outline-none focus:ring-2 focus:ring-sapphire/20"
+          />
+          <app-form-error
+            [control]="transferForm.controls.giftNote"
+            fieldLabel="رسالة الإهداء"
+            [submitted]="submitted()"
+          />
+        </div>
+
+        <button
+          type="submit"
+          [disabled]="!canRequestOtp()"
+          class="w-full py-3.5 rounded-sm bg-coral text-white font-label text-label-lg hover:bg-coral-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-state-change flex items-center justify-center gap-2 mt-2"
+        >
+          @if (isRequestingOtp()) {
+            <app-loading-spinner size="sm" tone="light" />
+            <span>جاري إرسال رمز التحقق...</span>
+          } @else {
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">send</span>
+            <span>إرسال التحويل وتأكيد OTP</span>
+          }
+        </button>
+      </form>
+    </section>
+
+    <!-- Left Column: Live Instant Summary Panel -->
+    <aside class="lg:col-span-5 slp-card p-6 sm:p-gutter-xl flex flex-col gap-gutter-lg">
+      <div class="flex items-center justify-between border-b border-outline-variant pb-gutter-md">
+        <h2 class="font-headline text-headline-md text-sapphire">ملخص العملية الفوري</h2>
+        <span class="px-3 py-1 rounded-full bg-mint-container text-on-mint-container font-label text-label-md">
+          0 رسوم
+        </span>
+      </div>
+
+      @if (isWalletLoading()) {
+        <div class="flex flex-col gap-4 animate-pulse">
+          <div class="h-5 w-full rounded bg-outline-variant/50"></div>
+          <div class="h-5 w-full rounded bg-outline-variant/50"></div>
+          <div class="h-5 w-full rounded bg-outline-variant/50"></div>
+          <div class="h-7 w-full rounded bg-outline-variant/60 mt-2"></div>
+        </div>
+      } @else {
+        <div class="flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between">
+            <span class="font-body text-body-md text-on-surface-variant">الحساب المُرسِل</span>
+            <span class="font-mono text-mono-sm text-sapphire tabular-nums" dir="ltr">
+              {{ senderAccountNumber() }}
+            </span>
+          </div>
+
+          <div class="flex items-center justify-between">
+            <span class="font-body text-body-md text-on-surface-variant">الرصيد الحالي</span>
+            <span class="font-title text-title-md text-on-surface tabular-nums">
+              {{ currentBalance() | number }} نقطة
+            </span>
+          </div>
+
+          <div class="flex items-center justify-between">
+            <span class="font-body text-body-md text-on-surface-variant">النقاط المحولة</span>
+            <span class="font-title text-title-md text-coral tabular-nums">
+              - {{ deductedPoints() | number }} نقطة
+            </span>
+          </div>
+
+          <div class="flex items-center justify-between">
+            <span class="font-body text-body-md text-on-surface-variant">رسوم التحويل</span>
+            <span class="font-title text-title-md text-on-mint-container tabular-nums">
+              {{ transferFee() | number }} نقطة
+            </span>
+          </div>
+
+          <div class="pt-gutter-md border-t border-outline-variant flex items-center justify-between">
+            <span class="font-title text-title-lg text-sapphire">الرصيد المتبقي بعد التحويل</span>
+            <span class="font-headline text-headline-md text-sapphire tabular-nums">
+              {{ remainingBalance() | number }} نقطة
+            </span>
+          </div>
+        </div>
+      }
+
+      <div class="p-gutter-md rounded-md bg-pearl border border-outline-variant flex items-start gap-3">
+        <span class="material-symbols-outlined text-[20px] text-sapphire shrink-0" aria-hidden="true"
+          >security</span
+        >
+        <p class="font-body text-body-md text-on-surface-variant">
+          يتم تأكيد كل عملية تحويل برمز تحقق مؤقت (OTP) يُرسل إلى وسيلة التواصل المسجلة لحسابك
+          لحماية رصيدك.
+        </p>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- 6-Digit OTP Confirmation Modal -->
+@if (otpModalOpen()) {
+  <div
+    class="fixed inset-0 z-50 bg-sapphire/45 backdrop-blur-xs flex items-center justify-center p-gutter-md"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="transfer-otp-title"
+  >
+    <form
+      [formGroup]="otpForm"
+      (ngSubmit)="onConfirmOtp()"
+      class="slp-card max-w-md w-full p-gutter-xl flex flex-col gap-gutter-lg"
+      novalidate
+    >
+      <div class="flex items-center justify-between border-b border-outline-variant pb-3">
+        <h3 id="transfer-otp-title" class="font-headline text-headline-md text-sapphire">
+          تأكيد رمز التحقق (OTP)
+        </h3>
+        <button
+          type="button"
+          (click)="closeOtpModal()"
+          [disabled]="isConfirmingTransfer()"
+          aria-label="إغلاق"
+          class="w-8 h-8 rounded-full hover:bg-surface-subtle flex items-center justify-center text-on-surface-variant"
+        >
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <p class="font-body text-body-md text-on-surface-variant leading-relaxed">
+        أدخل الرمز المكون من 6 أرقام المرسل إلى
+        <strong class="text-sapphire">{{
+          otpDeliveryHint() || 'البريد الإلكتروني المسجل لحسابك'
+        }}</strong>
+        لتأكيد تحويل
+        <strong class="text-coral tabular-nums">{{ parsedPoints() | number }} نقطة</strong>
+        إلى
+        <strong class="text-sapphire">{{ verifiedRecipient()?.maskedName }}</strong>.
+      </p>
+
+      @if (otpError(); as err) {
+        <div
+          class="flex items-start gap-2 p-3 rounded-sm border border-error/25 bg-error-container text-on-error-container"
+          role="alert"
+        >
+          <span class="material-symbols-outlined text-[18px] shrink-0 mt-0.5" aria-hidden="true"
+            >error</span
+          >
+          <p class="font-body text-body-md">{{ err }}</p>
+        </div>
+      }
+
+      <div class="flex flex-col items-center gap-2">
+        <app-otp-input
+          formControlName="otpCode"
+          [hasError]="
+            otpForm.controls.otpCode.invalid && (otpForm.controls.otpCode.touched || otpSubmitted())
+          "
+        />
+        <app-form-error
+          [control]="otpForm.controls.otpCode"
+          fieldLabel="رمز التحقق"
+          [submitted]="otpSubmitted()"
+          [customMessages]="{
+            required: 'يرجى إدخال رمز التحقق المكون من 6 أرقام',
+            pattern: 'رمز التحقق يجب أن يتكون من 6 أرقام صحيحة'
+          }"
+        />
+      </div>
+
+      <button
+        type="submit"
+        [disabled]="isConfirmingTransfer()"
+        class="w-full py-3.5 rounded-sm bg-sapphire text-white font-label text-label-lg hover:bg-sapphire-light disabled:opacity-60 transition-colors duration-state-change flex items-center justify-center gap-2"
+      >
+        @if (isConfirmingTransfer()) {
+          <app-loading-spinner size="sm" tone="light" />
+          <span>جاري تنفيذ التحويل...</span>
+        } @else {
+          <span>تأكيد وإتمام التحويل الآن</span>
+        }
+      </button>
+    </form>
+  </div>
+}

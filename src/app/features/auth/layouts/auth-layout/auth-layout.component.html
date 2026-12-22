@@ -1,0 +1,88 @@
+<div class="min-h-screen bg-pearl flex flex-col justify-between p-gutter-md sm:p-gutter-lg lg:p-gutter-xl">
+  <!-- Top Header -->
+  <app-brand-header />
+
+  <!-- Main Split Desktop Auth Card -->
+  <main class="max-w-[1200px] w-full mx-auto my-gutter-lg">
+    <div class="slp-card overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
+      <!-- Brand Panel (Sapphire & Coral — Start/Right in RTL) -->
+      <section
+        class="lg:col-span-5 bg-sapphire text-white p-gutter-lg sm:p-gutter-xl flex flex-col justify-between gap-gutter-xl relative overflow-hidden"
+      >
+        <!-- Subtle ambient glow -->
+        <div
+          class="pointer-events-none absolute -bottom-24 -left-24 w-64 h-64 rounded-full bg-coral/15 blur-3xl"
+          aria-hidden="true"
+        ></div>
+        <div
+          class="pointer-events-none absolute -top-20 -right-20 w-56 h-56 rounded-full bg-white/5 blur-2xl"
+          aria-hidden="true"
+        ></div>
+
+        <div class="flex flex-col gap-gutter-lg relative z-10">
+          <div
+            class="inline-flex items-center gap-2 self-start px-3 py-1 rounded-full bg-sapphire-light border border-white/15"
+          >
+            <span class="material-symbols-outlined text-[16px] text-coral" aria-hidden="true"
+              >verified</span
+            >
+            <span class="font-label text-label-md text-white">منصة الولاء والنقاط مدى الحياة</span>
+          </div>
+
+          <div class="flex flex-col gap-gutter-sm">
+            <h1 class="font-headline text-display-lg-mobile sm:text-display-lg text-white">
+              نقاطك تنمو يومياً، ومكافآتك فورية.
+            </h1>
+            <p class="font-body text-body-lg text-white/80">
+              بوابة موحدة لإدارة كروت الياقوت والمرجان، استبدال القسائم لدى مئات الشركات المتعاقدة،
+              وتحويل النقاط لحظياً بدون أي رسوم.
+            </p>
+          </div>
+
+          <!-- 3 Core Value Propositions -->
+          <div class="flex flex-col gap-gutter-md pt-gutter-sm">
+            @for (item of highlights; track item.title) {
+              <div class="flex items-start gap-3">
+                <div
+                  class="w-10 h-10 rounded bg-sapphire-light flex items-center justify-center shrink-0 border border-white/10"
+                >
+                  <span class="material-symbols-outlined text-[20px] text-white" aria-hidden="true">
+                    {{ item.icon }}
+                  </span>
+                </div>
+                <div>
+                  <h2 class="font-title text-title-md text-white">{{ item.title }}</h2>
+                  <p class="font-body text-body-md text-white/75">{{ item.description }}</p>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Unified Security Footer (No Role Switcher Buttons) -->
+        <div
+          class="pt-gutter-md border-t border-white/15 flex items-center gap-2.5 text-white/75 relative z-10"
+        >
+          <span
+            class="material-symbols-outlined text-[18px] text-coral shrink-0"
+            aria-hidden="true"
+            >verified_user</span
+          >
+          <span class="font-label text-label-md">
+            دخول موحد ومؤمّن بتشفير كامل لحماية محفظتك ونقاطك
+          </span>
+        </div>
+      </section>
+
+      <!-- Dynamic Auth Form Panel (End/Left in RTL) -->
+      <section class="lg:col-span-7 p-gutter-lg sm:p-gutter-xl flex flex-col justify-center">
+        <router-outlet />
+      </section>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="max-w-[1440px] w-full mx-auto text-center font-body text-body-md text-on-surface-variant">
+    © {{ currentYear }} ShopyLink Plus — إصدار الياقوت والمرجان. جميع الحقوق محفوظة.
+  </footer>
+</div>

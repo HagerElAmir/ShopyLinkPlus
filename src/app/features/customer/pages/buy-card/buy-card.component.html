@@ -1,0 +1,459 @@
+<div class="flex flex-col gap-7 sm:gap-8">
+  <!-- Page Header + Dynamic Activation/Shipping Badge -->
+  <section class="flex flex-col md:flex-row md:items-center justify-between gap-gutter-md">
+    <div>
+      <h1 class="font-headline text-headline-lg text-sapphire">شراء كارت جديد مدى الحياة</h1>
+      <p class="font-body text-body-md text-on-surface-variant">
+        اختر فئة الكارت المناسبة وأتمم الدفع للحصول على النقاط الترحيبية الفورية وتفعيل العائد اليومي.
+      </p>
+    </div>
+
+    <span
+      class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-label text-label-md self-start transition-colors duration-state-change"
+      [class]="
+        cardFormat() === 'DigitalInstant'
+          ? 'bg-mint-container text-on-mint-container'
+          : 'bg-amber-container text-on-amber-container'
+      "
+    >
+      <span class="material-symbols-outlined text-[16px]" aria-hidden="true">
+        {{ cardFormat() === 'DigitalInstant' ? 'verified' : 'local_shipping' }}
+      </span>
+      <span>{{ topStatusBadge() }}</span>
+    </span>
+  </section>
+
+  @if (errorMessage(); as error) {
+    <div
+      class="flex items-start gap-2.5 p-4 rounded-card border border-error/25 bg-error-container text-on-error-container"
+      role="alert"
+    >
+      <span class="material-symbols-outlined text-[20px] shrink-0 mt-0.5" aria-hidden="true"
+        >error</span
+      >
+      <p class="font-body text-body-md">{{ error }}</p>
+    </div>
+  }
+
+  <!-- Purchase Result Banner (Active vs PendingPaymentVerification) -->
+  @if (purchaseResult(); as result) {
+    @if (result.status === 'PendingPaymentVerification') {
+      <div
+        class="p-gutter-lg rounded-card border border-on-amber-container/30 bg-amber-container flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+        role="status"
+      >
+        <div class="flex items-start gap-3">
+          <span
+            class="material-symbols-outlined text-[26px] text-on-amber-container shrink-0"
+            aria-hidden="true"
+            >schedule</span
+          >
+          <div class="flex flex-col gap-1">
+            <h2 class="font-title text-title-md text-on-amber-container">
+              قيد التفعيل / بانتظار تأكيد الدفع (طلب {{ result.orderId }})
+            </h2>
+            <p class="font-body text-body-md text-on-surface">
+              {{ result.message }} يمكنك متابعة حالة الطلب وإعادة التحقق من الدفع مباشرة من صفحة
+              كروتي.
+            </p>
+          </div>
+        </div>
+        <a
+          routerLink="/customer/cards"
+          class="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full bg-sapphire text-white font-label text-label-md hover:bg-sapphire-light shrink-0"
+        >
+          <span>الانتقال إلى كروتي</span>
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_back</span>
+        </a>
+      </div>
+    } @else {
+      <div
+        class="p-gutter-lg rounded-card border border-on-mint-container/30 bg-mint-container flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+        role="status"
+      >
+        <div class="flex items-start gap-3">
+          <span
+            class="material-symbols-outlined text-[26px] text-on-mint-container shrink-0"
+            aria-hidden="true"
+            >check_circle</span
+          >
+          <div class="flex flex-col gap-1">
+            <h2 class="font-title text-title-md text-on-mint-container">
+              تم تأكيد الطلب بنجاح ({{ result.orderId }})
+            </h2>
+            <p class="font-body text-body-md text-on-surface">{{ result.message }}</p>
+          </div>
+        </div>
+        <a
+          [routerLink]="
+            result.cardFormat === 'DigitalInstant' ? '/customer/cards' : '/customer/recharge'
+          "
+          class="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full bg-sapphire text-white font-label text-label-md hover:bg-sapphire-light shrink-0"
+        >
+          <span>
+            {{
+              result.cardFormat === 'DigitalInstant' ? 'عرض الكارت في كروتي' : 'صفحة شحن الكارت'
+            }}
+          </span>
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_back</span>
+        </a>
+      </div>
+    }
+  }
+
+  <!-- Two-Column Layout -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+    <!-- Right Column: Dynamic Tiers, Format & Quantity, Payment Method -->
+    <section class="lg:col-span-7 flex flex-col gap-gutter-lg">
+      <!-- Step 1: Select Dynamic Card Tier from Admin -->
+      <div class="slp-card p-6 sm:p-gutter-xl flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-3">
+          <h2 class="font-headline text-headline-md text-sapphire">1. اختر فئة الكارت</h2>
+          @if (tiersError()) {
+            <button
+              type="button"
+              (click)="loadTiers()"
+              class="font-label text-label-md text-coral hover:underline"
+            >
+              إعادة تحميل الفئات
+            </button>
+          }
+        </div>
+
+        @if (isTiersLoading()) {
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md animate-pulse">
+            @for (item of [1, 2, 3, 4]; track item) {
+              <div class="h-28 rounded-md bg-pearl border border-outline-variant p-4 flex flex-col justify-between">
+                <div class="flex justify-between">
+                  <div class="h-4 w-24 rounded bg-outline-variant/60"></div>
+                  <div class="h-5 w-16 rounded-full bg-outline-variant/50"></div>
+                </div>
+                <div class="h-6 w-20 rounded bg-outline-variant/70"></div>
+                <div class="h-4 w-36 rounded bg-outline-variant/50"></div>
+              </div>
+            }
+          </div>
+        } @else if (tiers().length === 0) {
+          <!-- Refined Empty State when Admin has not added any active card tiers -->
+          <div
+            class="py-10 px-6 rounded-card border border-dashed border-outline-variant bg-pearl/60 flex flex-col items-center text-center gap-3"
+          >
+            <div
+              class="w-14 h-14 rounded-full bg-sapphire-container text-sapphire flex items-center justify-center"
+            >
+              <span class="material-symbols-outlined text-[28px]" aria-hidden="true"
+                >inventory_2</span
+              >
+            </div>
+            <div class="flex flex-col gap-1 max-w-md">
+              <h3 class="font-headline text-title-md text-sapphire">
+                لا توجد فئات كروت متاحة للشراء حالياً
+              </h3>
+              <p class="font-body text-body-md text-on-surface-variant">
+                سيتم عرض الفئات فور إضافتها وتفعيلها من قبل إدارة المنصة.
+              </p>
+            </div>
+          </div>
+        } @else {
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+            @for (tier of tiers(); track tier.id) {
+              <button
+                type="button"
+                (click)="selectTier(tier.id)"
+                class="text-right p-gutter-md rounded-md transition-all duration-state-change flex flex-col gap-1.5"
+                [class]="
+                  selectedTierId() === tier.id
+                    ? 'border-2 border-sapphire bg-sapphire-container/30 shadow-xs'
+                    : 'border border-outline-variant bg-surface-card hover:border-sapphire'
+                "
+              >
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-title text-title-md text-sapphire">{{ tier.name }}</span>
+                  <span
+                    class="px-2.5 py-0.5 rounded-full font-label text-label-md tabular-nums"
+                    [class]="
+                      selectedTierId() === tier.id
+                        ? 'bg-coral text-white'
+                        : 'bg-coral-container text-on-coral-container'
+                    "
+                  >
+                    +{{ tier.dailyYieldPoints | number }} يومياً
+                  </span>
+                </div>
+                <p class="font-headline text-headline-md text-sapphire tabular-nums">
+                  {{ tier.denominationEgp | number }} ج.م
+                </p>
+                <p class="font-body text-body-md text-on-surface-variant tabular-nums">
+                  {{ tier.welcomePoints | number }} نقطة ترحيبية فورية
+                </p>
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Step 2: Card Format & Quantity -->
+      <div class="slp-card p-6 sm:p-gutter-xl flex flex-col gap-gutter-md">
+        <h2 class="font-headline text-headline-md text-sapphire">2. نوع الكارت والكمية</h2>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+          <label
+            class="p-gutter-md rounded-md flex items-start gap-3 cursor-pointer transition-colors duration-state-change"
+            [class]="
+              cardFormat() === 'DigitalInstant'
+                ? 'border-2 border-sapphire bg-sapphire-container/25'
+                : 'border border-outline-variant bg-surface-card hover:border-sapphire'
+            "
+          >
+            <input
+              type="radio"
+              name="card_format"
+              [checked]="cardFormat() === 'DigitalInstant'"
+              (change)="setCardFormat('DigitalInstant')"
+              class="mt-1 text-sapphire accent-sapphire focus:ring-sapphire"
+            />
+            <div>
+              <p class="font-title text-title-md text-sapphire">كارت رقمي فوري</p>
+              <p class="font-body text-body-md text-on-surface-variant">
+                يُضاف لمحفظتك فور تأكيد الدفع مباشرة
+              </p>
+            </div>
+          </label>
+
+          <label
+            class="p-gutter-md rounded-md flex items-start gap-3 cursor-pointer transition-colors duration-state-change"
+            [class]="
+              cardFormat() === 'PhysicalScratch'
+                ? 'border-2 border-sapphire bg-sapphire-container/25'
+                : 'border border-outline-variant bg-surface-card hover:border-sapphire'
+            "
+          >
+            <input
+              type="radio"
+              name="card_format"
+              [checked]="cardFormat() === 'PhysicalScratch'"
+              (change)="setCardFormat('PhysicalScratch')"
+              class="mt-1 text-sapphire accent-sapphire focus:ring-sapphire"
+            />
+            <div>
+              <p class="font-title text-title-md text-sapphire">كارت خدش ورقي</p>
+              <p class="font-body text-body-md text-on-surface-variant">
+                يُشحن خلال 48 ساعة ويُفعّل لاحقاً عبر كود الخدش
+              </p>
+            </div>
+          </label>
+        </div>
+
+        <div class="flex items-center justify-between pt-2">
+          <span class="font-label text-label-lg text-on-surface">الكمية المطلوبة</span>
+          <div
+            class="inline-flex items-center gap-3 bg-pearl border border-outline-variant rounded-full px-3 py-1"
+          >
+            <button
+              type="button"
+              (click)="decrementQuantity()"
+              [disabled]="quantity() <= 1"
+              aria-label="تقليل الكمية"
+              class="w-8 h-8 rounded-full hover:bg-surface-card disabled:opacity-40 flex items-center justify-center font-headline text-title-md text-sapphire transition-colors"
+            >
+              -
+            </button>
+            <span class="font-mono text-title-md text-sapphire px-2 tabular-nums">
+              {{ quantity() }}
+            </span>
+            <button
+              type="button"
+              (click)="incrementQuantity()"
+              [disabled]="quantity() >= 20"
+              aria-label="زيادة الكمية"
+              class="w-8 h-8 rounded-full hover:bg-surface-card disabled:opacity-40 flex items-center justify-center font-headline text-title-md text-sapphire transition-colors"
+            >
+              +
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 3: Payment Method -->
+      <div class="slp-card p-6 sm:p-gutter-xl flex flex-col gap-gutter-md">
+        <h2 class="font-headline text-headline-md text-sapphire">3. اختر وسيلة الدفع</h2>
+
+        <div class="flex flex-col gap-gutter-sm">
+          @for (option of paymentOptions; track option.value) {
+            <label
+              class="p-gutter-md rounded-md flex items-center justify-between gap-3 cursor-pointer transition-colors duration-state-change"
+              [class]="
+                paymentMethod() === option.value
+                  ? 'border-2 border-sapphire bg-sapphire-container/25'
+                  : 'border border-outline-variant bg-surface-card hover:border-sapphire'
+              "
+            >
+              <div class="flex items-center gap-3">
+                <input
+                  type="radio"
+                  name="payment_method"
+                  [checked]="paymentMethod() === option.value"
+                  (change)="setPaymentMethod(option.value)"
+                  class="text-sapphire accent-sapphire focus:ring-sapphire"
+                />
+                <span
+                  class="material-symbols-outlined text-[22px]"
+                  [class]="option.iconTone"
+                  aria-hidden="true"
+                >
+                  {{ option.icon }}
+                </span>
+                <span class="font-title text-title-md text-on-surface">{{ option.label }}</span>
+              </div>
+              <span
+                class="font-label text-label-md shrink-0"
+                [class]="
+                  paymentMethod() === option.value
+                    ? 'text-on-mint-container'
+                    : 'text-on-surface-variant'
+                "
+              >
+                {{ option.badge }}
+              </span>
+            </label>
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- Left Column: Live Metallic Card Preview & Computed Order Summary -->
+    <aside class="lg:col-span-5 flex flex-col gap-gutter-lg">
+      <!-- Live Metallic Card Preview -->
+      <div
+        class="bg-sapphire text-white rounded-xl p-6 sm:p-gutter-xl shadow-card flex flex-col gap-gutter-lg border border-sapphire-light"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-1 rounded bg-white/15 font-mono text-mono-sm font-bold">+S</span>
+            <span class="font-headline text-title-md text-white">ShopyLink Plus</span>
+          </div>
+          <span
+            class="px-3 py-1 rounded-full bg-coral text-white font-label text-label-md tabular-nums"
+          >
+            +{{ selectedTier()?.dailyYieldPoints ?? 0 | number }} نقاط يومياً
+          </span>
+        </div>
+
+        @if (selectedTier(); as tier) {
+          <div>
+            <p class="font-label text-label-md text-white/75">
+              فئة {{ tier.denominationEgp | number }} جنيه
+            </p>
+            <h3 class="font-headline text-headline-md text-white">{{ tier.name }}</h3>
+          </div>
+
+          <div class="pt-gutter-sm border-t border-white/15 flex items-center justify-between">
+            <span class="font-body text-body-md text-white/80">نقاط ترحيبية فورية</span>
+            <span class="font-headline text-title-lg text-white tabular-nums">
+              +{{ tier.welcomePoints | number }} نقطة
+            </span>
+          </div>
+        } @else {
+          <div>
+            <p class="font-label text-label-md text-white/70">معاينة الكارت</p>
+            <h3 class="font-headline text-title-lg text-white/90">
+              اختر فئة كارت متاحة لعرض التفاصيل
+            </h3>
+          </div>
+
+          <div class="pt-gutter-sm border-t border-white/15 flex items-center justify-between">
+            <span class="font-body text-body-md text-white/75">نقاط ترحيبية فورية</span>
+            <span class="font-headline text-title-lg text-white/80 tabular-nums">0 نقطة</span>
+          </div>
+        }
+      </div>
+
+      <!-- Order Summary -->
+      <div class="slp-card p-6 sm:p-gutter-xl flex flex-col gap-gutter-md">
+        <h2 class="font-headline text-headline-md text-sapphire border-b border-outline-variant pb-gutter-sm">
+          ملخص الطلب
+        </h2>
+
+        <div class="flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <span class="font-body text-body-md text-on-surface-variant">سعر الكارت × الكمية</span>
+            <span class="font-title text-title-md text-on-surface tabular-nums">
+              {{ subtotal() | number }} جنيه
+            </span>
+          </div>
+
+          <div class="flex items-center justify-between">
+            <span class="font-body text-body-md text-on-surface-variant">
+              إجمالي النقاط الترحيبية
+            </span>
+            <span class="font-title text-title-md text-on-mint-container tabular-nums">
+              +{{ totalWelcomePoints() | number }} نقطة
+            </span>
+          </div>
+
+          <div class="flex items-center justify-between">
+            <span class="font-body text-body-md text-on-surface-variant">
+              العائد اليومي الإضافي
+            </span>
+            <span class="font-title text-title-md text-coral tabular-nums">
+              +{{ totalDailyYield() | number }} نقاط / يوم
+            </span>
+          </div>
+
+          <div class="flex items-center justify-between">
+            <span class="font-body text-body-md text-on-surface-variant">رسوم الخدمة</span>
+            <span class="font-title text-title-md text-on-mint-container tabular-nums">
+              {{ serviceFee() | number }} جنيه
+            </span>
+          </div>
+
+          <div class="pt-gutter-md border-t border-outline-variant flex items-center justify-between">
+            <span class="font-title text-title-lg text-sapphire">الإجمالي المستحق</span>
+            <span class="font-headline text-headline-md text-sapphire tabular-nums">
+              {{ finalTotal() | number }} جنيه
+            </span>
+          </div>
+        </div>
+
+        <!-- Dynamic Format Delivery / Activation Note -->
+        <div
+          class="p-3 rounded-sm border text-right font-label text-label-md flex items-center gap-2"
+          [class]="
+            cardFormat() === 'DigitalInstant'
+              ? 'bg-sapphire-container/50 border-sapphire/15 text-sapphire'
+              : 'bg-amber-container/70 border-on-amber-container/20 text-on-amber-container'
+          "
+        >
+          <span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">
+            {{ cardFormat() === 'DigitalInstant' ? 'bolt' : 'local_shipping' }}
+          </span>
+          <span>{{ topStatusBadge() }}</span>
+        </div>
+
+        <button
+          type="button"
+          (click)="submitOrder()"
+          [disabled]="!canSubmit()"
+          class="w-full py-3.5 rounded-sm bg-coral text-white font-label text-label-lg hover:bg-coral-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-state-change flex items-center justify-center gap-2 mt-1"
+        >
+          @if (isSubmitting()) {
+            <app-loading-spinner size="sm" tone="light" />
+            <span>جاري إتمام الطلب...</span>
+          } @else {
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">lock</span>
+            <span>إتمام الشراء والدفع ({{ finalTotal() | number }} جنيه)</span>
+          }
+        </button>
+
+        <p
+          class="text-center font-body text-body-md text-on-surface-variant flex items-center justify-center gap-1.5"
+        >
+          <span class="material-symbols-outlined text-[16px] text-on-mint-container" aria-hidden="true"
+            >verified_user</span
+          >
+          <span>معاملة مشفرة وآمنة 100%</span>
+        </p>
+      </div>
+    </aside>
+  </div>
+</div>

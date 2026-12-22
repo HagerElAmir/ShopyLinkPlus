@@ -1,0 +1,348 @@
+<div class="flex flex-col gap-7 sm:gap-8">
+  <!-- Page Header Banner -->
+  <section class="flex flex-col lg:flex-row lg:items-center justify-between gap-gutter-lg">
+    <div class="max-w-2xl">
+      <h1 class="font-headline text-headline-lg text-sapphire">استبدال النقاط</h1>
+      <p class="font-body text-body-md text-on-surface-variant">
+        حوّل نقاطك إلى قسائم خصم مرنة بقيمة نقدية محددة، واستخدمها فوراً لدى أي شركة متعاقدة في شبكة
+        ShopyLink Plus.
+      </p>
+    </div>
+
+    <!-- Dynamic Available Balance Pill -->
+    <div
+      class="bg-sapphire text-white rounded-card px-gutter-lg py-3.5 flex items-center gap-gutter-md shadow-card shrink-0"
+    >
+      <div
+        class="w-10 h-10 rounded-full bg-sapphire-light flex items-center justify-center shrink-0"
+      >
+        <span class="material-symbols-outlined text-[22px] text-coral" aria-hidden="true">stars</span>
+      </div>
+      <div>
+        <p class="font-label text-label-md text-white/80">رصيدك المتاح للاستبدال</p>
+        @if (isWalletLoading()) {
+          <div class="h-6 w-36 rounded bg-white/15 animate-pulse mt-1"></div>
+        } @else {
+          <p class="font-headline text-title-lg text-white tabular-nums">
+            {{ balance() | number }} نقطة
+            <span class="font-body text-body-md text-white/80">
+              ({{ balanceInEgp() | number: '1.0-2' }} ج.م)
+            </span>
+          </p>
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- Universal Voucher Issuance Card -->
+  <section class="slp-card p-6 sm:p-gutter-xl flex flex-col gap-gutter-lg">
+    <div
+      class="flex flex-wrap items-center justify-between gap-gutter-sm border-b border-outline-variant pb-gutter-md"
+    >
+      <h2 class="font-headline text-headline-md text-sapphire">إصدار قسيمة خصم عامة جديدة</h2>
+      <span
+        class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-mint-container text-on-mint-container font-label text-label-md"
+      >
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">public</span>
+        <span>صالحة لدى جميع الشركات المتعاقدة</span>
+      </span>
+    </div>
+
+    @if (errorMessage(); as error) {
+      <div
+        class="flex items-start gap-2.5 p-3.5 rounded-sm border border-error/25 bg-error-container text-on-error-container"
+        role="alert"
+      >
+        <span class="material-symbols-outlined text-[20px] shrink-0 mt-0.5" aria-hidden="true"
+          >error</span
+        >
+        <p class="font-body text-body-md">{{ error }}</p>
+      </div>
+    }
+
+    <form
+      [formGroup]="redeemForm"
+      (ngSubmit)="onSubmit()"
+      class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-stretch"
+      novalidate
+    >
+      <!-- Right Column (7 cols): Amount Input & Quick Pills -->
+      <div class="lg:col-span-7 flex flex-col justify-between gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="voucher-egp-input" class="font-label text-label-lg text-on-surface">
+              حدد قيمة القسيمة بالجنيه المصري (ج.م)
+            </label>
+            <div class="relative flex items-center">
+              <input
+                id="voucher-egp-input"
+                type="number"
+                formControlName="amountEgp"
+                [min]="minAmountEgp()"
+                [max]="maxAmountEgp()"
+                step="10"
+                class="w-full rounded-sm border border-outline-variant bg-surface-card pr-gutter-md pl-16 py-3.5 font-headline text-headline-lg text-sapphire focus:border-sapphire focus:outline-none focus:ring-2 focus:ring-sapphire/20 tabular-nums transition-colors"
+                [class.border-error]="
+                  (redeemForm.controls.amountEgp.invalid &&
+                    (redeemForm.controls.amountEgp.touched || submitted())) ||
+                  (balance() > 0 && insufficientBalance())
+                "
+              />
+              <span
+                class="absolute left-4 font-label text-title-md text-on-surface-variant pointer-events-none"
+              >
+                ج.م
+              </span>
+            </div>
+
+            <app-form-error
+              [control]="redeemForm.controls.amountEgp"
+              fieldLabel="قيمة القسيمة"
+              [submitted]="submitted()"
+              [customMessages]="{
+                min: 'الحد الأدنى لقيمة القسيمة هو ' + minAmountEgp() + ' جنيه',
+                max: 'الحد الأقصى لقيمة القسيمة هو ' + maxAmountEgp() + ' جنيه'
+              }"
+            />
+          </div>
+
+          <!-- Quick-Select Denomination Pills -->
+          <div class="flex flex-wrap items-center gap-2">
+            @for (amt of presetAmounts; track amt) {
+              <button
+                type="button"
+                (click)="selectPreset(amt)"
+                class="px-4 py-2 rounded-full font-label text-label-md transition-colors duration-state-change tabular-nums"
+                [class]="
+                  enteredAmountEgp() === amt
+                    ? 'bg-sapphire text-white shadow-xs'
+                    : 'bg-pearl border border-outline-variant text-on-surface hover:border-sapphire'
+                "
+              >
+                {{ amt | number }} ج.م
+              </button>
+            }
+          </div>
+
+          <!-- Universal Scope Info Banner -->
+          <div
+            class="p-gutter-md rounded-sm bg-mint-container/60 border border-on-mint-container/20 flex items-start gap-3"
+          >
+            <span
+              class="material-symbols-outlined text-[20px] text-on-mint-container shrink-0 mt-0.5"
+              aria-hidden="true"
+              >check_circle</span
+            >
+            <p class="font-body text-body-md text-on-surface">
+              هذه القسيمة مفتوحة وتُقبل تلقائياً لدى جميع الشركات المتعاقدة (مطاعم، تسوق، ترفيه،
+              صيدليات) دون الحاجة لتحديد شركة مسبقاً.
+            </p>
+          </div>
+
+          @if (insufficientBalance() && balance() === 0) {
+            <div
+              class="p-gutter-md rounded-sm bg-amber-container/70 border border-on-amber-container/25 flex flex-wrap items-center justify-between gap-3"
+            >
+              <div class="flex items-center gap-2 text-on-amber-container">
+                <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true"
+                  >info</span
+                >
+                <span class="font-label text-label-md">
+                  رصيدك الحالي 0 نقطة — اشحن أول كارت لبدء إصدار قسائم الخصم.
+                </span>
+              </div>
+              <a
+                routerLink="/customer/recharge"
+                class="font-label text-label-md text-sapphire hover:underline shrink-0"
+              >
+                شحن كارت الآن
+              </a>
+            </div>
+          } @else if (insufficientBalance()) {
+            <p
+              class="flex items-center gap-1.5 font-label text-label-md text-error"
+              role="alert"
+            >
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">error</span>
+              <span>
+                النقاط المطلوبة ({{ requiredPoints() | number }} نقطة) تتجاوز رصيدك الحالي
+                ({{ balance() | number }} نقطة).
+              </span>
+            </p>
+          }
+        </div>
+
+        <button
+          type="submit"
+          [disabled]="!canIssue()"
+          class="w-full py-3.5 rounded-sm bg-coral text-white font-label text-label-lg hover:bg-coral-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-state-change flex items-center justify-center gap-2"
+        >
+          @if (isRedeeming()) {
+            <app-loading-spinner size="sm" tone="light" />
+            <span>جاري إصدار القسيمة...</span>
+          } @else {
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true"
+              >confirmation_number</span
+            >
+            <span>إصدار القسيمة الآن</span>
+          }
+        </button>
+      </div>
+
+      <!-- Left Column (5 cols): Live Issuance Summary -->
+      <aside
+        class="lg:col-span-5 bg-surface-subtle border border-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md"
+      >
+        <div class="flex flex-col gap-gutter-md">
+          <h3 class="font-headline text-title-lg text-sapphire border-b border-outline-variant pb-gutter-sm">
+            ملخص الإصدار الفوري
+          </h3>
+
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-body text-body-md text-on-surface-variant">قيمة القسيمة النقدية</span>
+              <span class="font-headline text-title-md text-on-surface tabular-nums">
+                {{ (isAmountValid() ? enteredAmountEgp() : 0) | number: '1.2-2' }} جنيه
+              </span>
+            </div>
+
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-body text-body-md text-on-surface-variant">النقاط المطلوبة للخصم</span>
+              <span class="font-title text-title-md text-coral tabular-nums" dir="ltr">
+                - {{ requiredPoints() | number }} نقطة
+              </span>
+            </div>
+
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-body text-body-md text-on-surface-variant">نطاق الاستخدام</span>
+              <span
+                class="px-2.5 py-0.5 rounded-full bg-mint-container text-on-mint-container font-label text-label-md"
+              >
+                جميع الشركات المتعاقدة
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-gutter-md border-t border-outline-variant flex items-center justify-between gap-2">
+          <span class="font-title text-title-md text-sapphire">الرصيد المتبقي بعد الإصدار</span>
+          <span class="font-headline text-headline-md text-sapphire tabular-nums">
+            {{ remainingBalance() | number }} نقطة
+          </span>
+        </div>
+      </aside>
+    </form>
+  </section>
+
+  <!-- Bottom Strip: Featured Partner Merchants -->
+  <section
+    class="slp-card px-gutter-lg py-gutter-md flex flex-col lg:flex-row lg:items-center justify-between gap-gutter-md"
+  >
+    <div class="flex flex-wrap items-center gap-gutter-sm">
+      <span class="font-title text-title-md text-sapphire ml-2">
+        أبرز الشركات المتعاقدة التي تقبل قسائمك:
+      </span>
+      @if (featuredMerchants().length > 0) {
+        @for (merchant of featuredMerchants(); track merchant.id) {
+          <span
+            class="px-3.5 py-1.5 rounded-full bg-pearl border border-outline-variant font-label text-label-md text-on-surface"
+          >
+            {{ merchant.name }}
+          </span>
+        }
+      } @else {
+        <span class="font-body text-body-md text-on-surface-variant">
+          تُقبل قسائمك تلقائياً لدى جميع الشركات المشاركة في شبكة ShopyLink Plus.
+        </span>
+      }
+    </div>
+
+    <a
+      routerLink="/customer/merchants"
+      class="inline-flex items-center gap-1.5 font-label text-label-lg text-coral hover:text-coral-hover hover:underline shrink-0"
+    >
+      <span>عرض جميع الشركات المتعاقدة</span>
+      <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+    </a>
+  </section>
+</div>
+
+<!-- Successful Voucher Issuance Modal (QR + Copyable Code + CTA to /customer/vouchers) -->
+@if (issuedResult(); as result) {
+  <div
+    class="fixed inset-0 z-50 bg-sapphire/50 backdrop-blur-xs flex items-center justify-center p-gutter-md"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="issued-voucher-title"
+  >
+    <div class="slp-card max-w-md w-full p-gutter-xl flex flex-col items-center text-center gap-gutter-md">
+      <div
+        class="w-14 h-14 rounded-full bg-mint-container text-on-mint-container flex items-center justify-center"
+      >
+        <span class="material-symbols-outlined text-[30px]" aria-hidden="true">task_alt</span>
+      </div>
+
+      <div class="flex flex-col gap-1">
+        <h3 id="issued-voucher-title" class="font-headline text-headline-md text-sapphire">
+          تم إصدار قسيمتك بنجاح!
+        </h3>
+        <p class="font-body text-body-md text-on-surface-variant">
+          قسيمة خصم نقدي بقيمة
+          <strong class="text-sapphire">{{ result.voucher.amountEgp | number }} جنيه</strong>
+          جاهزة للاستخدام الآن.
+        </p>
+      </div>
+
+      <!-- Scannable QR Code -->
+      <div class="p-3 rounded-md bg-white border border-outline-variant shadow-xs">
+        <qrcode
+          [qrdata]="result.voucher.qrPayload"
+          [width]="160"
+          [errorCorrectionLevel]="'M'"
+          [margin]="1"
+          colorDark="#0F2537"
+          colorLight="#FFFFFF"
+        />
+      </div>
+
+      <!-- Human-Readable Copyable Code -->
+      <button
+        type="button"
+        (click)="copyVoucherCode(result.voucher.code)"
+        class="inline-flex items-center gap-2 px-4 py-2 rounded-sm bg-pearl border border-outline-variant hover:border-sapphire transition-colors"
+      >
+        <span class="font-label text-label-md text-on-surface-variant">كود القسيمة:</span>
+        <span class="font-mono text-mono-md text-sapphire font-bold tabular-nums" dir="ltr">
+          {{ result.voucher.code }}
+        </span>
+        @if (copiedCode()) {
+          <span class="font-label text-label-sm text-on-mint-container">تم النسخ</span>
+        } @else {
+          <span class="material-symbols-outlined text-[16px] text-on-surface-variant" aria-hidden="true"
+            >content_copy</span
+          >
+        }
+      </button>
+
+      <div class="w-full flex flex-col gap-2 pt-2">
+        <a
+          routerLink="/customer/vouchers"
+          (click)="closeIssuedModal()"
+          class="w-full py-3 rounded-sm bg-sapphire text-white font-label text-label-lg hover:bg-sapphire-light transition-colors flex items-center justify-center gap-2"
+        >
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true"
+            >confirmation_number</span
+          >
+          <span>عرض القسيمة في قسائمي</span>
+        </a>
+        <button
+          type="button"
+          (click)="closeIssuedModal()"
+          class="w-full py-2.5 rounded-sm border border-outline-variant text-on-surface-variant font-label text-label-md hover:bg-surface-subtle transition-colors"
+        >
+          إصدار قسيمة أخرى
+        </button>
+      </div>
+    </div>
+  </div>
+}

@@ -1,0 +1,438 @@
+<div class="flex flex-col gap-gutter-lg">
+  <!-- Top Header -->
+  <header class="flex flex-wrap items-center justify-between gap-gutter-md">
+    <div class="flex flex-col gap-1">
+      <div class="flex items-center gap-2">
+        <span
+          class="px-2.5 py-1 rounded-full bg-sapphire-container text-sapphire font-label text-label-sm"
+        >
+          إصدار الياقوت والمرجان
+        </span>
+      </div>
+      <h1 class="font-headline text-headline-lg text-sapphire">لوحة الإدارة المركزية</h1>
+      <p class="font-body text-body-md text-on-surface-variant">
+        متابعة إيرادات الكروت، نشاط الشركات المتعاقدة، واعتماد التسويات المالية.
+      </p>
+    </div>
+
+    <!-- Interactive Date Range Selector -->
+    <div
+      class="flex items-center gap-1.5 bg-surface-card border border-outline-variant rounded-full p-1 shadow-card"
+      role="group"
+      aria-label="نطاق العرض الزمني"
+    >
+      @for (option of rangeOptions; track option.value) {
+        <button
+          type="button"
+          (click)="selectRange(option.value)"
+          class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full font-label text-label-md transition-colors duration-state-change"
+          [class]="
+            range() === option.value
+              ? 'bg-sapphire text-white shadow-xs'
+              : 'text-on-surface-variant hover:text-sapphire'
+          "
+        >
+          @if (range() === option.value) {
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true"
+              >calendar_today</span
+            >
+          }
+          <span>{{ option.label }}</span>
+        </button>
+      }
+    </div>
+  </header>
+
+  @if (error(); as errorMsg) {
+    <div
+      class="flex items-center justify-between gap-3 p-4 rounded-card border border-error/25 bg-error-container text-on-error-container"
+      role="alert"
+    >
+      <div class="flex items-center gap-2.5">
+        <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">error</span>
+        <span class="font-body text-body-md">{{ errorMsg }}</span>
+      </div>
+      <button
+        type="button"
+        (click)="selectRange(range())"
+        class="px-3 py-1.5 rounded-sm bg-surface-card border border-error/25 font-label text-label-md text-error hover:bg-error-container"
+      >
+        إعادة المحاولة
+      </button>
+    </div>
+  }
+
+  <!-- 4 KPI Cards Row -->
+  @if (isLoading()) {
+    <section
+      class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg animate-pulse"
+      aria-label="جاري تحميل مؤشرات الأداء"
+    >
+      @for (i of [1, 2, 3, 4]; track i) {
+        <div class="slp-card p-gutter-lg h-32 flex flex-col justify-between">
+          <div class="flex justify-between items-center">
+            <div class="h-4 w-28 rounded bg-outline-variant/60"></div>
+            <div class="w-10 h-10 rounded bg-outline-variant/50"></div>
+          </div>
+          <div class="h-7 w-24 rounded bg-outline-variant/70"></div>
+        </div>
+      }
+    </section>
+  } @else {
+    <section
+      aria-label="مؤشرات الأداء الرئيسية"
+      class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg items-stretch"
+    >
+      <!-- KPI 1: Active Merchants -->
+      <article class="slp-card p-gutter-lg flex flex-col justify-between gap-gutter-md h-full">
+        <div class="flex items-center justify-between gap-3">
+          <span class="font-label text-label-md text-on-surface-variant">الشركات النشطة</span>
+          <div
+            class="w-10 h-10 rounded-sm bg-sapphire-container text-sapphire flex items-center justify-center shrink-0"
+          >
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">storefront</span>
+          </div>
+        </div>
+        <div class="flex flex-col gap-1">
+          <span class="font-headline text-headline-lg text-sapphire tabular-nums">
+            {{ kpis().activeMerchantsCount | number }} شركة
+          </span>
+          <span class="font-body text-label-sm text-on-mint-container">
+            {{ kpis().activeMerchantsDeltaLabel }}
+          </span>
+        </div>
+      </article>
+
+      <!-- KPI 2: Card Tiers -->
+      <article class="slp-card p-gutter-lg flex flex-col justify-between gap-gutter-md h-full">
+        <div class="flex items-center justify-between gap-3">
+          <span class="font-label text-label-md text-on-surface-variant">فئات الكروت</span>
+          <div
+            class="w-10 h-10 rounded-sm bg-coral-container text-coral flex items-center justify-center shrink-0"
+          >
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">style</span>
+          </div>
+        </div>
+        <div class="flex flex-col gap-1">
+          <span class="font-headline text-headline-lg text-sapphire tabular-nums">
+            {{ kpis().cardTiersCount | number }} فئات
+          </span>
+          <span class="font-body text-label-sm text-on-surface-variant">
+            {{ kpis().cardTiersBreakdownLabel }}
+          </span>
+        </div>
+      </article>
+
+      <!-- KPI 3: Total Platform Revenue -->
+      <article class="slp-card p-gutter-lg flex flex-col justify-between gap-gutter-md h-full">
+        <div class="flex items-center justify-between gap-3">
+          <span class="font-label text-label-md text-on-surface-variant"
+            >إجمالي إيرادات المنصة</span
+          >
+          <div
+            class="w-10 h-10 rounded-sm bg-mint-container text-on-mint-container flex items-center justify-center shrink-0"
+          >
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">payments</span>
+          </div>
+        </div>
+        <div class="flex flex-col gap-1">
+          <span class="font-headline text-headline-lg text-sapphire tabular-nums">
+            {{ kpis().totalPlatformRevenueEgp | number: '1.0-2' }} ج.م
+          </span>
+          <span class="font-body text-label-sm text-on-mint-container tabular-nums">
+            {{ kpis().revenueDeltaLabel }}
+          </span>
+        </div>
+      </article>
+
+      <!-- KPI 4: Pending Withdrawal Requests -->
+      <article class="slp-card p-gutter-lg flex flex-col justify-between gap-gutter-md h-full">
+        <div class="flex items-center justify-between gap-3">
+          <span class="font-label text-label-md text-on-surface-variant"
+            >طلبات سحب قيد المراجعة</span
+          >
+          <div
+            class="w-10 h-10 rounded-sm bg-amber-container text-on-amber-container flex items-center justify-center shrink-0"
+          >
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true"
+              >pending_actions</span
+            >
+          </div>
+        </div>
+        <div class="flex flex-col gap-1">
+          <span class="font-headline text-headline-lg text-sapphire tabular-nums">
+            {{ kpis().pendingPayoutsCount | number }} طلبات
+          </span>
+          <span class="font-body text-label-sm text-on-amber-container tabular-nums">
+            بإجمالي {{ kpis().pendingPayoutsTotalEgp | number: '1.0-2' }} ج.م مستحقة
+          </span>
+        </div>
+      </article>
+    </section>
+  }
+
+  <!-- 2-Column Analytical Row (8 / 4) -->
+  <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+    <!-- Right / First (8 cols in RTL): Revenue vs Settlements Chart -->
+    <article class="lg:col-span-8 slp-card p-gutter-lg flex flex-col justify-between gap-gutter-lg">
+      <header class="flex flex-wrap items-center justify-between gap-gutter-md">
+        <div>
+          <h2 class="font-headline text-headline-md text-sapphire">
+            إيرادات المنصة مقابل التسويات
+          </h2>
+          <p class="font-body text-body-md text-on-surface-variant">
+            مقارنة مبيعات الكروت الشهرية مع إجمالي تسويات القسائم المصروفة للشركات
+          </p>
+        </div>
+
+        <div class="flex items-center gap-4">
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-sapphire inline-block"></span>
+            <span class="font-label text-label-md text-on-surface">إيرادات الكروت</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-coral inline-block"></span>
+            <span class="font-label text-label-md text-on-surface">تسويات القسائم</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Summary Strip -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md p-4 rounded-sm bg-surface-subtle border border-outline-variant">
+        <div class="flex flex-col">
+          <span class="font-label text-label-sm text-on-surface-variant">إجمالي إيرادات الكارت</span>
+          <span class="font-title text-title-lg text-sapphire tabular-nums">
+            {{ revenueSummary().totalCardRevenueEgp | number: '1.0-2' }} ج.م
+          </span>
+        </div>
+        <div class="flex flex-col">
+          <span class="font-label text-label-sm text-on-surface-variant"
+            >إجمالي التسويات المعتمدة</span
+          >
+          <span class="font-title text-title-lg text-coral tabular-nums">
+            {{ revenueSummary().totalApprovedSettlementsEgp | number: '1.0-2' }} ج.م
+          </span>
+        </div>
+        <div class="flex flex-col">
+          <span class="font-label text-label-sm text-on-surface-variant">صافي عمولات المنصة</span>
+          <span class="font-title text-title-lg text-on-mint-container tabular-nums">
+            {{ revenueSummary().netPlatformFeesEgp | number: '1.0-2' }} ج.م
+          </span>
+        </div>
+      </div>
+
+      <!-- Grouped Monthly Bar Chart -->
+      @if (isLoading()) {
+        <div class="h-56 rounded-sm bg-pearl animate-pulse"></div>
+      } @else if (revenueSummary().points.length > 0) {
+        <div class="flex items-stretch gap-3 h-56 pt-4">
+          <!-- Y-Axis Labels -->
+          <div class="flex flex-col justify-between pb-7 text-left font-mono text-label-sm text-on-surface-variant tabular-nums shrink-0 w-10">
+            @for (tick of chartAxisTicks(); track $index) {
+              <span>{{ tick }}</span>
+            }
+          </div>
+
+          <!-- Plot Grid & Bars -->
+          <div class="flex-1 flex flex-col justify-end relative">
+            <div
+              class="absolute inset-x-0 top-0 bottom-7 flex flex-col justify-between pointer-events-none"
+              aria-hidden="true"
+            >
+              @for (tick of chartAxisTicks(); track $index) {
+                <div class="w-full border-b border-dashed border-outline-variant"></div>
+              }
+            </div>
+
+            <div class="relative z-10 flex items-end justify-around gap-2 sm:gap-4 h-full pb-7">
+              @for (pt of revenueSummary().points; track pt.monthLabel) {
+                <div class="flex flex-col items-center gap-2 flex-1 h-full justify-end">
+                  <div class="flex items-end gap-1.5 h-full w-full justify-center">
+                    <div
+                      class="w-4 sm:w-6 rounded-t-md bg-sapphire transition-all duration-300"
+                      [style.height.%]="barHeightPercent(pt.cardRevenueEgp)"
+                      [title]="'إيرادات الكروت: ' + (pt.cardRevenueEgp | number) + ' ج.م'"
+                    ></div>
+                    <div
+                      class="w-4 sm:w-6 rounded-t-md bg-coral transition-all duration-300"
+                      [style.height.%]="barHeightPercent(pt.voucherSettlementsEgp)"
+                      [title]="'تسويات القسائم: ' + (pt.voucherSettlementsEgp | number) + ' ج.م'"
+                    ></div>
+                  </div>
+                </div>
+              }
+            </div>
+
+            <div class="flex items-center justify-around gap-2 sm:gap-4 -mt-5">
+              @for (pt of revenueSummary().points; track pt.monthLabel) {
+                <span class="font-label text-label-sm text-on-surface-variant flex-1 text-center truncate">
+                  {{ pt.monthLabel }}
+                </span>
+              }
+            </div>
+          </div>
+        </div>
+      } @else {
+        <div class="h-56 rounded-sm border border-dashed border-outline-variant bg-pearl/60 flex flex-col items-center justify-center text-center gap-2 p-4">
+          <span class="material-symbols-outlined text-[30px] text-sapphire/50" aria-hidden="true"
+            >bar_chart</span
+          >
+          <p class="font-headline text-title-md text-sapphire">لا توجد بيانات تحليلية لهذه الفترة</p>
+          <p class="font-body text-body-md text-on-surface-variant">
+            سيتم رسم المقارنة الشهرية تلقائياً عند تسجيل مبيعات كروت وتسويات قسائم.
+          </p>
+        </div>
+      }
+    </article>
+
+    <!-- Left / Second (4 cols in RTL): Pending Withdrawal Requests -->
+    <article class="lg:col-span-4 slp-card p-gutter-lg flex flex-col justify-between gap-gutter-md">
+      <header class="flex items-center justify-between gap-2 pb-3 border-b border-outline-variant">
+        <div>
+          <h2 class="font-headline text-title-lg text-sapphire">طلبات سحب تحتاج اعتماد</h2>
+          <p class="font-body text-label-sm text-on-surface-variant">
+            مراجعة صافي المستحقات بعد خصم العمولة
+          </p>
+        </div>
+        <span
+          class="px-2.5 py-1 rounded-full bg-amber-container text-on-amber-container font-label text-label-sm tabular-nums shrink-0"
+        >
+          {{ kpis().pendingPayoutsCount | number }} معلق
+        </span>
+      </header>
+
+      @if (isLoading()) {
+        <div class="flex flex-col gap-3 animate-pulse flex-1">
+          @for (i of [1, 2, 3]; track i) {
+            <div class="h-12 rounded bg-pearl"></div>
+          }
+        </div>
+      } @else if (pendingPayouts().length > 0) {
+        <div class="flex flex-col divide-y divide-outline-variant flex-1">
+          @for (item of pendingPayouts(); track item.id) {
+            <div class="py-3 flex items-center justify-between gap-3">
+              <div class="flex flex-col min-w-0">
+                <span class="font-label text-label-lg text-on-surface truncate">
+                  {{ item.merchantName }}
+                </span>
+                <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">
+                  {{ item.netAmountEgp | number: '1.0-2' }} ج.م
+                </span>
+              </div>
+              <a
+                routerLink="/admin/settlements"
+                [queryParams]="{ highlight: item.id }"
+                class="px-3.5 py-1.5 rounded-sm bg-sapphire text-white font-label text-label-md hover:bg-sapphire-light transition-colors shrink-0"
+              >
+                مراجعة
+              </a>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="flex-1 py-8 flex flex-col items-center justify-center text-center gap-2">
+          <span class="material-symbols-outlined text-[28px] text-on-mint-container/70" aria-hidden="true"
+            >task_alt</span
+          >
+          <p class="font-label text-label-md text-sapphire">لا توجد طلبات سحب معلقة حالياً</p>
+        </div>
+      }
+
+      <footer class="pt-3 border-t border-outline-variant flex items-center justify-between gap-2">
+        <span class="font-body text-label-sm text-on-surface-variant tabular-nums">
+          الإجمالي قيد الاعتماد: {{ kpis().pendingPayoutsTotalEgp | number: '1.0-2' }} ج.م
+        </span>
+        <a
+          routerLink="/admin/settlements"
+          class="font-label text-label-md text-coral hover:text-coral-hover hover:underline shrink-0"
+        >
+          عرض كل الطلبات
+        </a>
+      </footer>
+    </article>
+  </section>
+
+  <!-- Bottom Full-Width Audit Table -->
+  <section aria-label="آخر العمليات الإدارية" class="slp-card overflow-hidden">
+    <div class="px-gutter-lg py-4 border-b border-outline-variant flex items-center justify-between gap-4">
+      <div>
+        <h2 class="font-headline text-title-lg text-sapphire">آخر العمليات الإدارية</h2>
+        <p class="font-body text-body-md text-on-surface-variant">
+          سجل التدقيق لأحدث إضافات الشركات، الفروع، وإصدارات الكروت
+        </p>
+      </div>
+      <span
+        class="px-3 py-1 rounded-full bg-surface-subtle border border-outline-variant font-label text-label-md text-on-surface-variant"
+      >
+        سجل مباشر
+      </span>
+    </div>
+
+    @if (isLoading()) {
+      <div class="p-6 flex flex-col gap-3 animate-pulse">
+        <div class="h-10 rounded bg-pearl"></div>
+        <div class="h-12 rounded bg-outline-variant/30"></div>
+        <div class="h-12 rounded bg-outline-variant/20"></div>
+      </div>
+    } @else if (auditLogs().length > 0) {
+      <div class="overflow-x-auto">
+        <table class="w-full text-right border-collapse">
+          <thead class="bg-surface-subtle border-b border-outline-variant">
+            <tr>
+              <th scope="col" class="px-gutter-md py-3 font-label text-label-md text-on-surface-variant">المرجع</th>
+              <th scope="col" class="px-gutter-md py-3 font-label text-label-md text-on-surface-variant">نوع العملية</th>
+              <th scope="col" class="px-gutter-md py-3 font-label text-label-md text-on-surface-variant">التفاصيل</th>
+              <th scope="col" class="px-gutter-md py-3 font-label text-label-md text-on-surface-variant">بواسطة</th>
+              <th scope="col" class="px-gutter-md py-3 font-label text-label-md text-on-surface-variant">التوقيت</th>
+              <th scope="col" class="px-gutter-md py-3 font-label text-label-md text-on-surface-variant">الحالة</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-outline-variant">
+            @for (log of auditLogs(); track log.reference) {
+              <tr class="hover:bg-surface-subtle transition-colors">
+                <td class="px-gutter-md py-3.5 font-mono text-mono-sm text-sapphire tabular-nums" dir="ltr">
+                  {{ log.reference }}
+                </td>
+                <td class="px-gutter-md py-3.5">
+                  <span
+                    class="px-2.5 py-1 rounded-full font-label text-label-sm"
+                    [class]="auditTypeClasses(log.actionType)"
+                  >
+                    {{ auditTypeLabel(log.actionType) }}
+                  </span>
+                </td>
+                <td class="px-gutter-md py-3.5 font-body text-body-md text-on-surface">
+                  {{ log.details }}
+                </td>
+                <td class="px-gutter-md py-3.5 font-body text-body-md text-on-surface-variant">
+                  {{ log.actorName }}
+                </td>
+                <td class="px-gutter-md py-3.5 font-mono text-mono-sm text-on-surface-variant tabular-nums">
+                  {{ formatDateTime(log.occurredAt) }}
+                </td>
+                <td class="px-gutter-md py-3.5">
+                  <span
+                    class="px-2.5 py-1 rounded-full font-label text-label-md"
+                    [class]="auditStatusClasses(log.status)"
+                  >
+                    {{ auditStatusLabel(log.status) }}
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <div class="py-10 px-6 flex flex-col items-center text-center gap-2 bg-pearl/50">
+        <span class="material-symbols-outlined text-[28px] text-sapphire/50" aria-hidden="true"
+          >history</span
+        >
+        <p class="font-headline text-title-md text-sapphire">لا توجد عمليات إدارية مسجلة حتى الآن</p>
+        <p class="font-body text-body-md text-on-surface-variant">
+          ستظهر هنا أحدث عمليات إضافة الشركات والفروع وتوليد دفعات الكروت تلقائياً.
+        </p>
+      </div>
+    }
+  </section>
+</div>
